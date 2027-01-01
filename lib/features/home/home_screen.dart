@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +14,7 @@ import '../../core/models/presets.dart';
 import '../event_detail/event_detail_screen.dart';
 import '../event_editor/add_edit_event_sheet.dart';
 import '../settings/settings_screen.dart';
+import 'event_action_sheet.dart';
 import 'event_card.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -171,106 +171,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Future<void> _showActionSheet(DayEvent event) async {
-    final actions = ref.read(dayCountActionsProvider);
-    final dc = context.dc;
-    final iconBg = DayCountTokens.iconBgForKey(event.colorKey);
-    final iconFg = DayCountTokens.iconFgForBg(iconBg);
-    await showModalBottomSheet(
-      context: context,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.screen),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: dc.track,
-                    borderRadius: AppRadii.pillRadius,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: iconBg,
-                      shape: BoxShape.circle,
-                    ),
-                    child: AppIcon(event.icon, size: 18, color: iconFg),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      event.title,
-                      style: AppTypography.titleHero(dc.ink),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              const RefHairline(),
-              _SheetAction(
-                icon: LucideIcons.pin,
-                label: event.isPinned ? 'Unpin' : 'Pin to top',
-                onTap: () async {
-                  Navigator.of(ctx).pop();
-                  await actions.setPinnedEvent(event.id, !event.isPinned);
-                },
-              ),
-              _SheetAction(
-                icon: LucideIcons.pencil,
-                label: 'Edit',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  AddEditEventSheet.show(context, existingEvent: event);
-                },
-              ),
-              _SheetAction(
-                icon: LucideIcons.archive,
-                label: event.isArchived ? 'Unarchive' : 'Archive',
-                onTap: () async {
-                  Navigator.of(ctx).pop();
-                  await actions.updateEventFields(
-                    event.id,
-                    DayEventsCompanion(
-                      isArchived: Value(!event.isArchived),
-                      updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
-                    ),
-                  );
-                },
-              ),
-              _SheetAction(
-                icon: LucideIcons.trash2,
-                label: 'Delete',
-                destructive: true,
-                onTap: () async {
-                  Navigator.of(ctx).pop();
-                  await actions.softDeleteEvent(event.id);
-                  if (!mounted) return;
-                  showRefSnackbar(
-                    context,
-                    'Date deleted',
-                    actionLabel: 'Undo',
-                    onAction: () => actions.restoreEvent(event.id),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
+  Future<void> _showActionSheet(DayEvent event) {
+    return EventActionSheet.show(
+      context,
+      event: event,
+      settings: ref.read(appSettingsProvider),
     );
   }
 
@@ -552,39 +457,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxxl)),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _SheetAction extends StatelessWidget {
-  const _SheetAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.destructive = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final dc = context.dc;
-    final color = destructive ? dc.destructive : dc.ink;
-    return PressableScale(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: color),
-            const SizedBox(width: AppSpacing.md),
-            Text(label, style: AppTypography.titleRow(color)),
-          ],
-        ),
       ),
     );
   }
