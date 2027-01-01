@@ -100,16 +100,33 @@ class EventCard extends StatelessWidget {
     // 5. Hero card (custom gradient if set, otherwise light pastel blobs on white)
     if (isHero) {
       String? progressLabel;
+      double? barProgress;
       if (result.effectiveMode == EventMode.until && start != null) {
         final total = start.daysUntil(result.resolvedDate);
         final elapsed = start.daysUntil(today).clamp(0, total);
-        if (total > 0) progressLabel = '$elapsed of $total days';
+        if (total > 0) {
+          progressLabel = '$elapsed of $total days';
+          barProgress = result.progress ?? (elapsed / total).clamp(0.0, 1.0);
+        }
       } else if (result.effectiveMode == EventMode.since &&
           event.usualGapDays != null &&
           event.usualGapDays! > 0) {
         progressLabel = '${result.absDays} of ${event.usualGapDays} days';
+        barProgress = (result.absDays / event.usualGapDays!).clamp(0.0, 1.0);
+      } else if (result.effectiveMode == EventMode.since && !isToday) {
+        const milestones = [
+          7, 14, 30, 50, 100, 150, 200, 250, 300, 365, 500, 730, 1000, 1500, 2000, 3650
+        ];
+        final next = milestones.firstWhere(
+          (m) => m > result.absDays,
+          orElse: () => ((result.absDays ~/ 1000) + 1) * 1000,
+        );
+        progressLabel = 'Next: $next days';
+        barProgress = (result.absDays / next).clamp(0.0, 1.0);
       }
 
+      final datePrefix =
+          result.effectiveMode == EventMode.since ? 'since' : 'by';
       final heroInk = customApp?.primaryInk ?? DayCountTokens.heroInk;
       final heroSub = customApp?.secondaryInk ?? DayCountTokens.heroSecondary;
       final heroCircleBg = customApp?.iconCircleBg ?? iconBg;
@@ -134,7 +151,7 @@ class EventCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  isToday ? 'Today' : 'by $dateFull',
+                  isToday ? 'Today' : '$datePrefix $dateFull',
                   style: AppTypography.caption(heroSub),
                 ),
               ],
@@ -167,28 +184,36 @@ class EventCard extends StatelessWidget {
                 ],
               ],
             ),
-            const Spacer(),
-            Row(
-              children: [
-                TickProgressBar(
-                  progress: result.progress ?? 0.0,
-                  tickCount: 24,
-                  height: 14,
-                  filledColor: heroInk,
-                  emptyColor: heroInk.withValues(alpha: 0.18),
-                ),
-                const Spacer(),
-                if (progressLabel != null)
-                  Flexible(
-                    child: Text(
-                      progressLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption(heroSub),
-                    ),
+            if (barProgress != null) ...[
+              const Spacer(),
+              Row(
+                children: [
+                  TickProgressBar(
+                    progress: barProgress,
+                    tickCount: 20,
+                    height: 14,
+                    filledColor: heroInk,
+                    emptyColor: heroInk.withValues(alpha: 0.18),
                   ),
-              ],
-            ),
+                  const SizedBox(width: AppSpacing.md),
+                  if (progressLabel != null)
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            progressLabel,
+                            maxLines: 1,
+                            style: AppTypography.caption(heroSub),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       );

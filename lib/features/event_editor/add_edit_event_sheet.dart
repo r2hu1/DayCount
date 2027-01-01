@@ -666,6 +666,14 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                             DropdownButton<RepeatFrequency>(
                               value: _repeat,
                               underline: const SizedBox.shrink(),
+                              icon: Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Icon(
+                                  LucideIcons.chevronDown,
+                                  size: 16,
+                                  color: dc.textSecondary,
+                                ),
+                              ),
                               style: AppTypography.body(dc.textSecondary),
                               items: RepeatFrequency.values
                                   .map(
