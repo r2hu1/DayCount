@@ -371,10 +371,8 @@ class _WidgetPreview extends StatelessWidget {
     }
 
     final isPastel = style == WidgetStyle.pastel;
-    final isBold = style == WidgetStyle.bold || isToday;
-    final bg = isPastel
-        ? DayCountTokens.iconBgForKey(colorKey)
-        : (isBold ? dc.black : dc.card);
+    final isBold = style == WidgetStyle.bold || (!isPastel && isToday);
+    final bg = isBold ? dc.black : dc.card;
     final fg = isPastel
         ? DayCountTokens.heroInk
         : (isBold ? dc.onBlack : dc.ink);
@@ -386,6 +384,61 @@ class _WidgetPreview extends StatelessWidget {
         : (isBold ? dc.onBlack.withValues(alpha: 0.55) : dc.textTertiary);
 
     if (style == WidgetStyle.compact) {
+      final compactContent = Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isPastel
+                  ? Colors.white.withValues(alpha: 0.75)
+                  : dc.cardMuted,
+              shape: BoxShape.circle,
+            ),
+            child: AppIcon(
+              iconKey,
+              size: 16,
+              color: isPastel ? DayCountTokens.heroInk : dc.ink,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleRow(fg),
+                ),
+                Text(
+                  isToday ? 'Today' : dateLabel,
+                  maxLines: 1,
+                  style: AppTypography.caption(sub),
+                ),
+              ],
+            ),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                isToday ? '0' : primary,
+                style: AppTypography.gridCount(fg),
+              ),
+              const SizedBox(width: 2),
+              Text(
+                mode == EventMode.until ? 'd' : 's',
+                style: AppTypography.unitSmall(unitColor),
+              ),
+            ],
+          ),
+        ],
+      );
       return Container(
         width: 280,
         height: 76,
@@ -394,60 +447,68 @@ class _WidgetPreview extends StatelessWidget {
           color: bg,
           borderRadius: BorderRadius.circular(22),
         ),
-        child: Row(
+        child: compactContent,
+      );
+    }
+
+    final squareContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isPastel
+                ? Colors.white.withValues(alpha: 0.85)
+                : (isBold ? dc.onBlack.withValues(alpha: 0.14) : dc.cardMuted),
+            shape: BoxShape.circle,
+          ),
+          child: AppIcon(
+            iconKey,
+            size: 15,
+            color: fg,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.titleRow(fg),
+        ),
+        const Spacer(),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isPastel
-                    ? Colors.white.withValues(alpha: 0.7)
-                    : dc.cardMuted,
-                shape: BoxShape.circle,
-              ),
-              child: AppIcon(
-                iconKey,
-                size: 16,
-                color: isPastel ? DayCountTokens.heroInk : dc.ink,
-              ),
+            Text(
+              primary,
+              style: AppTypography.gridCount(fg),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.titleRow(fg),
-                  ),
-                  Text(
-                    isToday ? 'Today' : dateLabel,
-                    maxLines: 1,
-                    style: AppTypography.caption(sub),
-                  ),
-                ],
-              ),
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  isToday ? '0' : primary,
-                  style: AppTypography.gridCount(fg),
-                ),
-                const SizedBox(width: 2),
-                Text(
-                  mode == EventMode.until ? 'd' : 's',
+            if (!isToday) ...[
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: Text(
+                  unit,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTypography.unitSmall(unitColor),
                 ),
-              ],
-            ),
+              ),
+            ],
           ],
+        ),
+      ],
+    );
+
+    if (isPastel) {
+      return SizedBox(
+        width: 172,
+        height: 172,
+        child: HeroMeshContainer(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: squareContent,
         ),
       );
     }
@@ -460,56 +521,7 @@ class _WidgetPreview extends StatelessWidget {
         color: bg,
         borderRadius: AppRadii.widgetRadius,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isPastel
-                  ? Colors.white.withValues(alpha: 0.75)
-                  : (isBold ? dc.onBlack.withValues(alpha: 0.14) : dc.cardMuted),
-              shape: BoxShape.circle,
-            ),
-            child: AppIcon(
-              iconKey,
-              size: 15,
-              color: fg,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.titleRow(fg),
-          ),
-          const Spacer(),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                primary,
-                style: AppTypography.gridCount(fg),
-              ),
-              if (!isToday) ...[
-                const SizedBox(width: AppSpacing.xs),
-                Flexible(
-                  child: Text(
-                    unit,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.unitSmall(unitColor),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
+      child: squareContent,
     );
   }
 }

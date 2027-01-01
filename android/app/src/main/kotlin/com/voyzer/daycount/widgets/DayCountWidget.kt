@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -36,6 +37,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.voyzer.daycount.MainActivity
+import com.voyzer.daycount.R
 
 open class DayCountWidget(
     private val defaultStyle: String = "minimal",
@@ -164,14 +166,13 @@ open class DayCountWidget(
             return
         }
 
-        val pastelBg = ColorProvider(Color(pastelColorForKey(hero.colorKey)))
         val isPastel = effectiveStyle == "pastel"
-        val isBold = effectiveStyle == "bold" || isToday
+        val isBold = effectiveStyle == "bold" || (!isPastel && isToday)
 
-        val bgColor = when {
-            isPastel -> pastelBg
-            isBold -> blackBg
-            else -> cardBg
+        val bgModifier = if (isPastel) {
+            GlanceModifier.background(ImageProvider(R.drawable.widget_pastel_bg))
+        } else {
+            GlanceModifier.background(if (isBold) blackBg else cardBg)
         }
         val primaryInk = when {
             isPastel -> pastelInk
@@ -193,7 +194,7 @@ open class DayCountWidget(
             Row(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(bgColor)
+                    .then(bgModifier)
                     .cornerRadius(22.dp)
                     .clickable(actionStartActivity(openHero))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -244,7 +245,7 @@ open class DayCountWidget(
                 Row(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(bgColor)
+                        .then(bgModifier)
                         .cornerRadius(26.dp)
                         .clickable(actionStartActivity(openHero))
                         .padding(20.dp),
@@ -304,7 +305,7 @@ open class DayCountWidget(
                 Column(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(bgColor)
+                        .then(bgModifier)
                         .cornerRadius(24.dp)
                         .clickable(actionStartActivity(openHero))
                         .padding(16.dp),
@@ -354,7 +355,7 @@ open class DayCountWidget(
                 Column(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(bgColor)
+                        .then(bgModifier)
                         .cornerRadius(20.dp)
                         .clickable(actionStartActivity(openHero))
                         .padding(8.dp),
@@ -450,16 +451,6 @@ open class DayCountWidget(
                 }
             }
         }
-    }
-
-    private fun pastelColorForKey(key: String): Long = when (key) {
-        "mint", "emerald", "teal" -> 0xFFC3E9DE
-        "lavender", "indigo", "ocean", "sky" -> 0xFFD3DFF9
-        "yellow", "amber" -> 0xFFF2EDBC
-        "blush", "rose", "coral", "terracotta" -> 0xFFF6D5D0
-        "lilac", "violet" -> 0xFFE3D7F7
-        "sage" -> 0xFFD9ECD2
-        else -> 0xFFC3E9DE
     }
 
     private fun openEventIntent(context: Context, eventId: String): Intent {

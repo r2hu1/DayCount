@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base white -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+    <!-- Soft pastel gradient: mint top-left, lavender mid-right, pale yellow bottom -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="315"
+                android:startColor="#FFC3E9DE"
+                android:centerColor="#FFD3DFF9"
+                android:endColor="#FFF2EDBC" />
+        </shape>
+    </item>
+</layer-list>
