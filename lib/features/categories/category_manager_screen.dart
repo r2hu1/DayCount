@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
-import '../../core/design_system/daycount_theme.dart';
-import '../../core/design_system/tear_off_components.dart';
+import '../../core/design_system/app_icons.dart';
+import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 
 class CategoryManagerScreen extends ConsumerWidget {
@@ -18,64 +18,36 @@ class CategoryManagerScreen extends ConsumerWidget {
     EventCategory? existing,
   }) async {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
-    var selectedColor = existing?.colorKey ?? 'ink';
+    final dc = context.dc;
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          final dc = ctx.dc;
-          return AlertDialog(
-            title: Text(existing == null ? 'New category' : 'Edit category'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: nameCtrl,
-                  autofocus: true,
-                  style: AppTypography.bodyLarge(dc.ink),
-                  decoration: const InputDecoration(labelText: 'Name'),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    for (final p in kDayCountPalettes)
-                      Expanded(
-                        child: InkWell(
-                          onTap: () =>
-                              setDialogState(() => selectedColor = p.key),
-                          child: Container(
-                            height: 24,
-                            margin: const EdgeInsetsDirectional.only(
-                              end: AppSpacing.xs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: p.resolve(dc.isDark),
-                              borderRadius:
-                                  BorderRadius.circular(AppRadii.mark),
-                              border: p.key == selectedColor
-                                  ? Border.all(color: dc.ink, width: 2)
-                                  : null,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          existing == null ? 'New category' : 'Edit category',
+          style: AppTypography.titleBar(dc.ink),
+        ),
+        content: TextField(
+          controller: nameCtrl,
+          autofocus: true,
+          style: AppTypography.body(dc.ink),
+          decoration: const InputDecoration(hintText: 'Category name'),
+        ),
+        actions: [
+          PressableScale(
+            onTap: () => Navigator.of(ctx).pop(false),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Text('Cancel', style: AppTypography.button(dc.textSecondary)),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Save'),
-              ),
-            ],
-          );
-        },
+          ),
+          PressableScale(
+            onTap: () => Navigator.of(ctx).pop(true),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Text('Save', style: AppTypography.button(dc.ink)),
+            ),
+          ),
+        ],
       ),
     );
     if (saved == true && nameCtrl.text.trim().isNotEmpty) {
@@ -83,7 +55,7 @@ class CategoryManagerScreen extends ConsumerWidget {
             EventCategoriesCompanion.insert(
               id: existing?.id ?? kUuid.v4(),
               name: nameCtrl.text.trim(),
-              colorKey: selectedColor,
+              colorKey: existing?.colorKey ?? 'blue',
               icon: existing?.icon ?? 'tag',
               sortOrder: Value(existing?.sortOrder ?? 99),
             ),
@@ -98,86 +70,63 @@ class CategoryManagerScreen extends ConsumerWidget {
     final events = ref.watch(allEventsProvider).value ?? const [];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Categories', style: AppTypography.headlineLarge(dc.ink)),
-        titleSpacing: 0,
-      ),
-      body: ListView(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppSpacing.screen,
-          vertical: AppSpacing.md,
-        ),
+      body: Column(
         children: [
-          const HairlineDivider(),
-          for (final c in categories) ...[
-            Builder(
-              builder: (_) {
+          RefTopBar(
+            leading: CircleIconButton(
+              icon: LucideIcons.chevronLeft,
+              onTap: () => Navigator.of(context).pop(),
+            ),
+            title: 'Categories',
+            trailing: CircleIconButton(
+              icon: LucideIcons.plus,
+              onTap: () => _addOrEdit(context, ref),
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: AppSpacing.screenHorizontal,
+              itemCount: categories.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+              itemBuilder: (_, idx) {
+                final c = categories[idx];
                 final count = events.where((e) => e.categoryId == c.id).length;
-                final markColor =
-                    paletteForKey(c.colorKey).resolve(dc.isDark);
-                return InkWell(
+                return RefCard(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
                   onTap: () => _addOrEdit(context, ref, existing: c),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.lg,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: markColor,
-                            borderRadius: BorderRadius.circular(AppRadii.mark),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Text(
-                            c.name,
-                            style: AppTypography.bodyLarge(dc.ink),
-                          ),
-                        ),
-                        Text(
-                          '$count',
-                          style: AppTypography.bodyMedium(dc.inkSecondary),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: 'Delete category',
-                          icon: Icon(
-                            LucideIcons.trash2,
-                            size: 18,
-                            color: dc.inkSecondary,
-                          ),
-                          onPressed: () =>
-                              ref.read(databaseProvider).deleteCategory(c.id),
-                        ),
-                      ],
-                    ),
+                  child: Row(
+                    children: [
+                      PastelAvatar(
+                        size: 40,
+                        color: dc.avatarForIndex(idx),
+                        child: AppIcon(c.icon, size: 18, color: dc.ink),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Text(c.name, style: AppTypography.titleRow(dc.ink)),
+                      ),
+                      Text(
+                        '$count',
+                        style: AppTypography.caption(dc.textSecondary),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      CircleIconButton(
+                        icon: LucideIcons.trash2,
+                        size: 36,
+                        iconSize: 16,
+                        color: dc.textSecondary,
+                        onTap: () =>
+                            ref.read(databaseProvider).deleteCategory(c.id),
+                      ),
+                    ],
                   ),
                 );
               },
             ),
-            const HairlineDivider(),
-          ],
-          InkWell(
-            onTap: () => _addOrEdit(context, ref),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-              child: Row(
-                children: [
-                  Icon(LucideIcons.plus, size: 18, color: dc.ink),
-                  const SizedBox(width: AppSpacing.md),
-                  Text(
-                    'New category',
-                    style: AppTypography.labelLarge(dc.ink),
-                  ),
-                ],
-              ),
-            ),
           ),
-          const HairlineDivider(),
         ],
       ),
     );

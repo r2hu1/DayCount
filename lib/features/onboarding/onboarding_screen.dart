@@ -1,13 +1,10 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../core/design_system/app_icons.dart';
-import '../../core/design_system/tear_off_components.dart';
+import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
-import '../../core/models/enums.dart';
 import '../../core/models/presets.dart';
 import '../event_editor/add_edit_event_sheet.dart';
 
@@ -44,8 +41,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     } else {
       _controller.animateToPage(
         index,
-        duration: AppMotion.emphasized,
-        curve: AppMotion.emphasizedCurve,
+        duration: AppMotion.standard,
+        curve: AppMotion.easeOutCubic,
       );
     }
   }
@@ -69,7 +66,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              // Progress indicator: 5 short horizontal rules (24×3 dp)
+              // 5 progress dots left + Skip right
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(
                   AppSpacing.screen,
@@ -81,27 +78,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   children: [
                     for (var i = 0; i < 5; i++)
                       Container(
-                        width: 24,
-                        height: 3,
+                        width: 6,
+                        height: 6,
                         margin: const EdgeInsetsDirectional.only(
-                          end: AppSpacing.xs,
+                          end: AppSpacing.sm,
                         ),
                         decoration: BoxDecoration(
-                          color: i <= _page ? dc.ink : dc.hairline,
-                          borderRadius: BorderRadius.circular(AppRadii.mark),
+                          color: i <= _page ? dc.ink : dc.track,
+                          shape: BoxShape.circle,
                         ),
                       ),
                     const Spacer(),
                     if (_page < 4)
-                      TextButton(
-                        onPressed: () => _goTo(4),
-                        child: Text(
-                          'Skip',
-                          style: AppTypography.labelLarge(dc.inkSecondary),
+                      PressableScale(
+                        onTap: () => _goTo(4),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          child: Text(
+                            'Skip',
+                            style: AppTypography.tab(dc.textSecondary),
+                          ),
                         ),
                       )
                     else
-                      const SizedBox(height: 48),
+                      const SizedBox(height: 36),
                   ],
                 ),
               ),
@@ -111,11 +111,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   controller: _controller,
                   onPageChanged: (i) => setState(() => _page = i),
                   children: [
-                    const _Slide1StackedSheets(),
-                    const _Slide2DaysUntil(),
-                    const _Slide3DaysSince(),
-                    const _Slide4HomeWidgets(),
-                    _Slide5PickFirstDate(
+                    const _Slide1(),
+                    const _Slide2(),
+                    const _Slide3(),
+                    const _Slide4(),
+                    _Slide5(
                       onPickPreset: (preset) {
                         AddEditEventSheet.show(
                           context,
@@ -137,7 +137,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     AppSpacing.screen,
                     AppSpacing.xl,
                   ),
-                  child: PrimaryInkButton(
+                  child: PrimaryPillButton(
                     label: 'Continue',
                     onPressed: () => _goTo(_page + 1),
                   ),
@@ -165,18 +165,17 @@ class _SlideFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final dc = context.dc;
     return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.screen,
-      ),
+      padding: AppSpacing.screenHorizontal,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Center(child: visual),
+          Expanded(child: Center(child: visual)),
+          Text(
+            headline,
+            style: AppTypography.titleScreen(dc.ink).copyWith(fontSize: 36),
           ),
-          Text(headline, style: AppTypography.headlineLarge(dc.ink)),
           const SizedBox(height: AppSpacing.md),
-          Text(body, style: AppTypography.bodyLarge(dc.inkSecondary)),
+          Text(body, style: AppTypography.body(dc.textSecondary)),
           const SizedBox(height: AppSpacing.xl),
         ],
       ),
@@ -184,31 +183,59 @@ class _SlideFrame extends StatelessWidget {
   }
 }
 
-/// Screen 1: three stacked "day sheets" with perforated tops: 14, 42, 3.
-class _Slide1StackedSheets extends StatelessWidget {
-  const _Slide1StackedSheets();
+class _Slide1 extends StatelessWidget {
+  const _Slide1();
 
   @override
   Widget build(BuildContext context) {
-    return const _SlideFrame(
+    final dc = context.dc;
+    return _SlideFrame(
       visual: SizedBox(
-        width: 268,
-        height: 236,
+        width: 260,
+        height: 210,
         child: Stack(
           alignment: Alignment.center,
           children: [
             Positioned(
+              right: 0,
+              bottom: 0,
+              child: Transform.rotate(
+                angle: 0.06,
+                child: RefCard(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text('42', style: AppTypography.numberL(dc.ink)),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        'days since',
+                        style: AppTypography.unitSmall(dc.textTertiary),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
               left: 0,
               top: 12,
-              child: _MiniDaySheet(number: '3', label: 'DAYS LEFT', mode: EventMode.until, angle: -0.08),
-            ),
-            Positioned(
-              right: 0,
-              bottom: 10,
-              child: _MiniDaySheet(number: '42', label: 'DAYS SINCE', mode: EventMode.since, angle: 0.06),
-            ),
-            Positioned(
-              child: _MiniDaySheet(number: '14', label: 'DAYS LEFT', mode: EventMode.until, angle: 0),
+              child: RefCard(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text('14', style: AppTypography.displayXL(dc.ink)),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      'days',
+                      style: AppTypography.unitLarge(dc.textTertiary),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -219,102 +246,31 @@ class _Slide1StackedSheets extends StatelessWidget {
   }
 }
 
-class _MiniDaySheet extends StatelessWidget {
-  const _MiniDaySheet({
-    required this.number,
-    required this.label,
-    required this.mode,
-    required this.angle,
-  });
-
-  final String number;
-  final String label;
-  final EventMode mode;
-  final double angle;
-
-  @override
-  Widget build(BuildContext context) {
-    final dc = context.dc;
-    return Transform.rotate(
-      angle: angle,
-      child: Container(
-        width: 158,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: dc.surface,
-          borderRadius: AppRadii.heroRadius,
-          border: Border.all(color: dc.hairline),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PerforatedEdge(color: dc.hairline, height: 8),
-            const SizedBox(height: AppSpacing.md),
-            Text(number, style: AppTypography.heroCount(dc.ink)),
-            const SizedBox(height: AppSpacing.xs),
-            DirectionUnitLabel(mode: mode, label: label),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Screen 2: single day sheet with 14 rolling down to 13 to 12.
-class _Slide2DaysUntil extends StatefulWidget {
-  const _Slide2DaysUntil();
-
-  @override
-  State<_Slide2DaysUntil> createState() => _Slide2DaysUntilState();
-}
-
-class _Slide2DaysUntilState extends State<_Slide2DaysUntil> {
-  static const _sequence = ['14', '13', '12'];
-  int _idx = 0;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 1400), (_) {
-      if (mounted) setState(() => _idx = (_idx + 1) % _sequence.length);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
+class _Slide2 extends StatelessWidget {
+  const _Slide2();
 
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
     return _SlideFrame(
-      visual: Container(
-        width: 240,
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        decoration: BoxDecoration(
-          color: dc.surfaceAlt,
-          borderRadius: AppRadii.heroRadius,
-          border: Border.all(color: dc.hairline),
-        ),
+      visual: HeroMeshContainer(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            PerforatedEdge(color: dc.hairline),
-            const SizedBox(height: AppSpacing.md),
-            const DirectionUnitLabel(mode: EventMode.until, label: 'DAYS LEFT'),
-            const SizedBox(height: AppSpacing.md),
-            RollingCountText(
-              text: _sequence[_idx],
-              style: AppTypography.displayCount(dc.ink, scale: 76),
+            Text('Japan trip', style: AppTypography.titleCard(dc.ink)),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text('14', style: AppTypography.displayM(dc.ink)),
+                const SizedBox(width: AppSpacing.sm),
+                Text('days', style: AppTypography.unitLarge(dc.heroUnitText)),
+              ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            const HairlineDivider(),
-            const SizedBox(height: AppSpacing.md),
-            Text('Japan trip', style: AppTypography.titleMedium(dc.ink)),
+            const SizedBox(height: AppSpacing.lg),
+            const TickProgressBar(progress: 0.62, tickCount: 14),
           ],
         ),
       ),
@@ -324,41 +280,40 @@ class _Slide2DaysUntilState extends State<_Slide2DaysUntil> {
   }
 }
 
-/// Screen 3: day sheet 42 + hairline reset-history preview.
-class _Slide3DaysSince extends StatelessWidget {
-  const _Slide3DaysSince();
+class _Slide3 extends StatelessWidget {
+  const _Slide3();
 
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
     return _SlideFrame(
-      visual: Container(
-        width: 260,
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        decoration: BoxDecoration(
-          color: dc.surfaceAlt,
-          borderRadius: AppRadii.heroRadius,
-          border: Border.all(color: dc.hairline),
-        ),
+      visual: RefCard(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            PerforatedEdge(color: dc.hairline),
-            const SizedBox(height: AppSpacing.md),
-            const DirectionUnitLabel(
-              mode: EventMode.since,
-              label: 'DAYS SINCE',
+            Row(
+              children: [
+                const RingProgress(progress: 0.46, size: 36),
+                const SizedBox(width: AppSpacing.md),
+                Text('Bike serviced', style: AppTypography.titleCard(dc.ink)),
+              ],
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text('42', style: AppTypography.heroCount(dc.ink)),
-            const SizedBox(height: AppSpacing.xs),
-            Text('Bike serviced', style: AppTypography.titleMedium(dc.ink)),
             const SizedBox(height: AppSpacing.md),
-            const HairlineDivider(),
-            _HistoryLine(date: '20 Nov', note: 'Oil change · 12,400 km'),
-            const HairlineDivider(),
-            _HistoryLine(date: '18 Aug', note: 'Brake pads & chain'),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text('42', style: AppTypography.displayM(dc.ink)),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  'days since',
+                  style: AppTypography.unitLarge(dc.textTertiary),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const SparklineChart(values: [30, 58, 45, 72, 42], height: 72),
           ],
         ),
       ),
@@ -369,39 +324,8 @@ class _Slide3DaysSince extends StatelessWidget {
   }
 }
 
-class _HistoryLine extends StatelessWidget {
-  const _HistoryLine({required this.date, required this.note});
-  final String date;
-  final String note;
-
-  @override
-  Widget build(BuildContext context) {
-    final dc = context.dc;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 56,
-            child: Text(date, style: AppTypography.caption(dc.inkSecondary)),
-          ),
-          Expanded(
-            child: Text(
-              note,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption(dc.ink),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Screen 4: drawn phone outline with small and wide Tear-off widgets.
-class _Slide4HomeWidgets extends StatelessWidget {
-  const _Slide4HomeWidgets();
+class _Slide4 extends StatelessWidget {
+  const _Slide4();
 
   @override
   Widget build(BuildContext context) {
@@ -412,8 +336,8 @@ class _Slide4HomeWidgets extends StatelessWidget {
         height: 290,
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: dc.surface,
-          borderRadius: BorderRadius.circular(28),
+          color: dc.canvas,
+          borderRadius: BorderRadius.circular(32),
           border: Border.all(color: dc.ink, width: 1.5),
         ),
         child: Column(
@@ -424,49 +348,34 @@ class _Slide4HomeWidgets extends StatelessWidget {
                 width: 48,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: dc.hairline,
-                  borderRadius: BorderRadius.circular(AppRadii.mark),
+                  color: dc.track,
+                  borderRadius: AppRadii.pillRadius,
                 ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            // Wide widget
-            Container(
-              width: double.infinity,
+            HeroMeshContainer(
               padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: dc.surfaceAlt,
-                borderRadius: AppRadii.tileRadius,
-                border: Border.all(color: dc.hairline),
-              ),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Japan trip',
-                      style: AppTypography.caption(dc.ink),
-                    ),
+                    child: Text('Japan trip', style: AppTypography.caption(dc.ink)),
                   ),
-                  Text('14', style: AppTypography.rowCount(dc.ink, sizeOverride: 28)),
+                  Text('14', style: AppTypography.numberM(dc.ink)),
                 ],
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            // Small widget
-            Container(
-              width: 92,
+            RefCard(
               padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: dc.surfaceAlt,
-                borderRadius: AppRadii.tileRadius,
-                border: Border.all(color: dc.hairline),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('42', style: AppTypography.rowCount(dc.ink, sizeOverride: 28)),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text('SINCE', style: AppTypography.labelCaps(dc.sinceTone)),
+                  Text('42', style: AppTypography.numberM(dc.ink)),
+                  Text(
+                    'days since',
+                    style: AppTypography.caption(dc.textSecondary),
+                  ),
                 ],
               ),
             ),
@@ -480,9 +389,8 @@ class _Slide4HomeWidgets extends StatelessWidget {
   }
 }
 
-/// Screen 5: 2-column preset grid, Skip for now, and quiet footer caption.
-class _Slide5PickFirstDate extends StatelessWidget {
-  const _Slide5PickFirstDate({
+class _Slide5 extends StatelessWidget {
+  const _Slide5({
     required this.onPickPreset,
     required this.onSkipForNow,
   });
@@ -505,74 +413,67 @@ class _Slide5PickFirstDate extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.screen,
-      ),
+      padding: AppSpacing.screenHorizontal,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: AppSpacing.md),
           Text(
             'What do you want to count?',
-            style: AppTypography.headlineLarge(dc.ink),
+            style: AppTypography.titleScreen(dc.ink).copyWith(fontSize: 36),
           ),
           const SizedBox(height: AppSpacing.xl),
           Expanded(
             child: GridView.builder(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: AppSpacing.md,
-                crossAxisSpacing: AppSpacing.md,
-                childAspectRatio: 2.2,
+                crossAxisCount: 4,
+                mainAxisSpacing: AppSpacing.xl,
+                crossAxisSpacing: AppSpacing.sm,
+                childAspectRatio: 0.78,
               ),
               itemCount: choices.length,
               itemBuilder: (_, idx) {
                 final (id, label) = choices[idx];
                 final preset = kEventPresets.firstWhere((p) => p.id == id);
-                return Material(
-                  color: dc.surfaceAlt,
-                  borderRadius: AppRadii.tileRadius,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onPickPreset(preset),
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpacing.lg,
+                return PressableScale(
+                  haptic: true,
+                  onTap: () => onPickPreset(preset),
+                  child: Column(
+                    children: [
+                      PastelAvatar(
+                        color: dc.avatarForIndex(idx),
+                        child: AppIcon(preset.icon, size: 22, color: dc.ink),
                       ),
-                      child: Row(
-                        children: [
-                          AppIcon(preset.icon, size: 20, color: dc.ink),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.bodyLarge(dc.ink),
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption(dc.ink),
                       ),
-                    ),
+                    ],
                   ),
                 );
               },
             ),
           ),
           Center(
-            child: TextButton(
-              onPressed: onSkipForNow,
-              child: Text(
-                'Skip for now',
-                style: AppTypography.labelLarge(dc.inkSecondary),
+            child: PressableScale(
+              onTap: onSkipForNow,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Text(
+                  'Skip for now',
+                  style: AppTypography.tab(dc.textSecondary),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xs),
           Center(
             child: Text(
               'Free forever · Offline · No account',
-              style: AppTypography.caption(dc.inkTertiary),
+              style: AppTypography.caption(dc.textTertiary),
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
