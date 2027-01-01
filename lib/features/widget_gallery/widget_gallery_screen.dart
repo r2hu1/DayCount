@@ -722,14 +722,15 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                       horizontal: AppSpacing.screen,
                     ),
                     child: GridView.builder(
+                      padding: EdgeInsets.zero,
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 5,
-                        mainAxisSpacing: 12,
+                        mainAxisSpacing: 14,
                         crossAxisSpacing: 8,
-                        childAspectRatio: 1.0,
+                        mainAxisExtent: 58,
                       ),
                       itemCount: WidgetAccent.values.length,
                       itemBuilder: (_, idx) {
@@ -951,6 +952,7 @@ class _StyleThumbnail extends StatelessWidget {
       haptic: true,
       onTap: onTap,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 88,
@@ -1040,6 +1042,7 @@ class _AccentSwatch extends StatelessWidget {
       pressedScale: 0.9,
       onTap: onTap,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 32,

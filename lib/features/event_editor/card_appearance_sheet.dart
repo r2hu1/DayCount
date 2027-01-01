@@ -283,6 +283,7 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
               Text('GRADIENTS', style: AppTypography.caption(dc.textSecondary)),
               const SizedBox(height: AppSpacing.sm),
               GridView.builder(
+                padding: EdgeInsets.zero,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -533,6 +534,7 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
                         final activeColor = customStops[
                             _activeStop.clamp(0, customStops.length - 1)];
                         return GridView.builder(
+                          padding: EdgeInsets.zero,
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           gridDelegate:
