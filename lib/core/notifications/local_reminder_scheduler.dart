@@ -199,10 +199,7 @@ class LocalReminderScheduler {
     if (!_initialized) return;
     try {
       await _plugin.cancelAll();
-      final exactAllowed = await canScheduleExactAlarms();
-      final scheduleMode = exactAllowed
-          ? AndroidScheduleMode.exactAllowWhileIdle
-          : AndroidScheduleMode.inexactAllowWhileIdle;
+      const scheduleMode = AndroidScheduleMode.inexactAllowWhileIdle;
       final now = tz.TZDateTime.now(tz.local);
 
       for (final event in events) {

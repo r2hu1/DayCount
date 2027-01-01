@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Calendar body (with top bar cutout via evenOdd fill) -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M34,35h40c3.31,0 6,2.69 6,6v33c0,3.31 -2.69,6 -6,6H34c-3.31,0 -6,-2.69 -6,-6V41c0,-3.31 2.69,-6 6,-6zM32,48v24c0,2.21 1.79,4 4,4h36c2.21,0 4,-1.79 4,-4V48H32z" />
+    <!-- Top binding pegs -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M43,27c2.21,0 4,1.79 4,4v8c0,2.21 -1.79,4 -4,4s-4,-1.79 -4,-4v-8c0,-2.21 1.79,-4 4,-4zM65,27c2.21,0 4,1.79 4,4v8c0,2.21 -1.79,4 -4,4s-4,-1.79 -4,-4v-8c0,-2.21 1.79,-4 4,-4z" />
+    <!-- Digit "1" -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M55,54h-4.5l-5,3.5v4l4.5,-3V71h5V54z" />
+</vector>
