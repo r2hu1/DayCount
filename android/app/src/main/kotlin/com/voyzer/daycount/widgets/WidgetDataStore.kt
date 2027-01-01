@@ -10,17 +10,17 @@ data class WidgetEventItem(
     val title: String,
     val icon: String,
     val colorKey: String,
+    val mode: String,
     val effectiveMode: String,
     val targetDateIso: String,
     val resolvedDateIso: String,
+    val startDateIso: String?,
+    val progress: Float?,
     val signedDaysDelta: Int,
     val absDays: Int,
     val primaryText: String,
     val unitLabel: String,
     val isPinned: Boolean,
-    val gradientColors: IntArray? = null,
-    val gradientAngle: Float = 135f,
-    val gradientIsDark: Boolean = false,
 )
 
 data class WidgetSnapshot(
@@ -32,6 +32,7 @@ data class WidgetSnapshot(
 data class WidgetConfig(
     val eventId: String?,
     val style: String,
+    val accent: String = "auto",
 )
 
 object WidgetDataStore {
@@ -40,6 +41,7 @@ object WidgetDataStore {
     private const val CONFIG_PREFIX = "widget_config_"
     private const val PENDING_EVENT_KEY = "pending_widget_event_id"
     private const val PENDING_STYLE_KEY = "pending_widget_style"
+    private const val PENDING_ACCENT_KEY = "pending_widget_accent"
 
     fun readConfig(
         context: Context,
@@ -53,19 +55,22 @@ object WidgetDataStore {
                 val obj = JSONObject(raw)
                 val eventId = obj.optString("eventId", "").ifBlank { null }
                 val style = obj.optString("style", defaultStyle).ifBlank { defaultStyle }
-                WidgetConfig(eventId = eventId, style = style)
+                    .let { if (it == "compact") "minimal" else it }
+                val accent = obj.optString("accent", "auto").ifBlank { "auto" }
+                WidgetConfig(eventId = eventId, style = style, accent = accent)
             } catch (_: Exception) {
-                WidgetConfig(eventId = null, style = defaultStyle)
+                WidgetConfig(eventId = null, style = defaultStyle, accent = "auto")
             }
         }
-        return WidgetConfig(eventId = null, style = defaultStyle)
+        return WidgetConfig(eventId = null, style = defaultStyle, accent = "auto")
     }
 
     fun saveConfig(context: Context, appWidgetId: Int, config: WidgetConfig) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val obj = JSONObject().apply {
             put("eventId", config.eventId ?: "")
-            put("style", config.style)
+            put("style", if (config.style == "compact") "minimal" else config.style)
+            put("accent", config.accent.ifBlank { "auto" })
         }
         prefs.edit().putString("$CONFIG_PREFIX$appWidgetId", obj.toString()).apply()
     }
@@ -75,25 +80,39 @@ object WidgetDataStore {
         prefs.edit().remove("$CONFIG_PREFIX$appWidgetId").apply()
     }
 
-    fun savePendingConfig(context: Context, eventId: String?, style: String) {
+    fun savePendingConfig(
+        context: Context,
+        eventId: String?,
+        style: String,
+        accent: String = "auto",
+    ) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit()
             .putString(PENDING_EVENT_KEY, eventId ?: "")
-            .putString(PENDING_STYLE_KEY, style)
+            .putString(PENDING_STYLE_KEY, if (style == "compact") "minimal" else style)
+            .putString(PENDING_ACCENT_KEY, accent.ifBlank { "auto" })
             .apply()
     }
 
     fun consumePendingConfig(context: Context): WidgetConfig? {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val hasPending = prefs.contains(PENDING_STYLE_KEY) || prefs.contains(PENDING_EVENT_KEY)
+        val hasPending = prefs.contains(PENDING_STYLE_KEY) ||
+            prefs.contains(PENDING_EVENT_KEY) ||
+            prefs.contains(PENDING_ACCENT_KEY)
         if (!hasPending) return null
         val eventId = prefs.getString(PENDING_EVENT_KEY, "")?.ifBlank { null }
         val style = prefs.getString(PENDING_STYLE_KEY, "minimal")?.ifBlank { "minimal" } ?: "minimal"
+        val accent = prefs.getString(PENDING_ACCENT_KEY, "auto")?.ifBlank { "auto" } ?: "auto"
         prefs.edit()
             .remove(PENDING_EVENT_KEY)
             .remove(PENDING_STYLE_KEY)
+            .remove(PENDING_ACCENT_KEY)
             .apply()
-        return WidgetConfig(eventId = eventId, style = style)
+        return WidgetConfig(
+            eventId = eventId,
+            style = if (style == "compact") "minimal" else style,
+            accent = accent,
+        )
     }
 
     fun readSnapshot(context: Context, today: LocalDate = LocalDate.now()): WidgetSnapshot {
@@ -112,11 +131,18 @@ object WidgetDataStore {
             if (array != null) {
                 for (i in 0 until array.length()) {
                     val obj = array.getJSONObject(i)
+                    val mode = obj.optString("mode", obj.optString("effectiveMode", "until"))
                     val resolvedIso = obj.optString("resolvedDate", obj.optString("targetDate"))
+                    val startIso = obj.optString("startDate", "").ifBlank { null }
                     var signedDelta = obj.optInt("signedDaysDelta", 0)
                     var primary = obj.optString("primaryText", "0")
-                    var unit = obj.optString("unitLabel", "DAYS LEFT")
-                    var effectiveMode = obj.optString("effectiveMode", "until")
+                    var unit = obj.optString("unitLabel", "days")
+                    var effectiveMode = obj.optString("effectiveMode", mode)
+                    val progressVal = if (obj.has("progress") && !obj.isNull("progress")) {
+                        obj.optDouble("progress").toFloat()
+                    } else {
+                        null
+                    }
 
                     if (needsRolloverRecompute && resolvedIso.isNotEmpty()) {
                         val resolvedDate = LocalDate.parse(resolvedIso)
@@ -124,42 +150,47 @@ object WidgetDataStore {
                         val abs = kotlin.math.abs(signedDelta)
                         primary = abs.toString()
                         if (signedDelta == 0) {
-                            unit = "TODAY"
+                            unit = "today"
                         } else if (signedDelta > 0) {
                             effectiveMode = "until"
-                            unit = if (abs == 1) "DAY LEFT" else "DAYS LEFT"
+                            unit = if (abs == 1) "day" else "days"
                         } else {
                             effectiveMode = "since"
-                            unit = if (abs == 1) "DAY SINCE" else "DAYS SINCE"
+                            unit = if (abs == 1) "day" else "days"
                         }
                     }
 
-                    val gradArray = obj.optJSONArray("gradientColors")
-                    val gradColors = if (gradArray != null && gradArray.length() >= 2) {
-                        IntArray(gradArray.length()) { idx -> gradArray.getInt(idx) }
+                    val computedProgress = progressVal ?: if (mode == "until" && !startIso.isNullOrEmpty() && resolvedIso.isNotEmpty()) {
+                        try {
+                            val s = LocalDate.parse(startIso)
+                            val t = LocalDate.parse(resolvedIso)
+                            val total = ChronoUnit.DAYS.between(s, t).toFloat()
+                            val elapsed = ChronoUnit.DAYS.between(s, today).toFloat()
+                            if (total > 0f) (elapsed / total).coerceIn(0f, 1f) else null
+                        } catch (_: Exception) {
+                            null
+                        }
                     } else {
                         null
                     }
-                    val gradAngle = obj.optDouble("gradientAngle", 135.0).toFloat()
-                    val gradIsDark = obj.optBoolean("gradientIsDark", false)
 
                     items.add(
                         WidgetEventItem(
                             id = obj.optString("id"),
                             title = obj.optString("title"),
                             icon = obj.optString("icon", "calendar"),
-                            colorKey = obj.optString("colorKey", "ocean"),
+                            colorKey = obj.optString("colorKey", "auto"),
+                            mode = mode,
                             effectiveMode = effectiveMode,
                             targetDateIso = obj.optString("targetDate"),
                             resolvedDateIso = resolvedIso,
+                            startDateIso = startIso,
+                            progress = computedProgress,
                             signedDaysDelta = signedDelta,
                             absDays = kotlin.math.abs(signedDelta),
                             primaryText = primary,
                             unitLabel = unit,
                             isPinned = obj.optBoolean("isPinned", false),
-                            gradientColors = gradColors,
-                            gradientAngle = gradAngle,
-                            gradientIsDark = gradIsDark,
                         ),
                     )
                 }
@@ -168,21 +199,5 @@ object WidgetDataStore {
         } catch (_: Exception) {
             WidgetSnapshot(today.toString(), "system", emptyList())
         }
-    }
-
-    fun accentHexForKey(key: String): Long = when (key) {
-        "ocean" -> 0xFF0A84FF
-        "coral" -> 0xFFFF5E4D
-        "emerald" -> 0xFF22A06B
-        "amber" -> 0xFFE59500
-        "indigo" -> 0xFF5E5CE6
-        "rose" -> 0xFFE64980
-        "slate" -> 0xFF3A3A40
-        "teal" -> 0xFF0D9488
-        "violet" -> 0xFF7C3AED
-        "sky" -> 0xFF0284C7
-        "sage" -> 0xFF4D7C0F
-        "terracotta" -> 0xFFC2410C
-        else -> 0xFF0A84FF
     }
 }

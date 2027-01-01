@@ -10,16 +10,34 @@ import '../design_system/card_appearance.dart';
 import '../models/app_settings.dart';
 import '../models/local_date.dart';
 
-enum WidgetStyle {
-  minimal('Minimal', 'Clean card'),
-  pastel('Pastel', 'Soft tint'),
-  bold('Bold', 'High contrast'),
-  compact('Compact', 'Slim strip'),
-  list('List', 'All dates');
+enum WidgetSize {
+  small('Small'),
+  wide('Wide'),
+  list('List');
 
-  const WidgetStyle(this.label, this.subtitle);
+  const WidgetSize(this.label);
   final String label;
-  final String subtitle;
+}
+
+enum WidgetStyle {
+  minimal('Minimal'),
+  pastel('Pastel'),
+  bold('Bold'),
+  list('List');
+
+  const WidgetStyle(this.label);
+  final String label;
+}
+
+enum WidgetAccent {
+  auto('Auto'),
+  mint('Mint'),
+  lavender('Lavender'),
+  yellow('Yellow'),
+  mono('Mono');
+
+  const WidgetAccent(this.label);
+  final String label;
 }
 
 /// Writes a compact JSON snapshot via `home_widget` for native Jetpack Glance widgets
@@ -41,7 +59,7 @@ class WidgetSyncService {
       WidgetStyle.pastel => glanceProviders[1],
       WidgetStyle.bold => glanceProviders[2],
       WidgetStyle.list => glanceProviders[3],
-      WidgetStyle.minimal || WidgetStyle.compact => glanceProviders[0],
+      WidgetStyle.minimal => glanceProviders[0],
     };
   }
 
@@ -77,8 +95,6 @@ class WidgetSyncService {
           targetMinutes: e.targetMinutes,
         );
         final formatted = DateMathEngine.formatCount(result, e.displayUnit);
-        final app = appearances[e.id];
-        final hasCustomGrad = app != null && !app.isNone && app.resolvedColors.length >= 2;
 
         return {
           'id': e.id,
@@ -90,6 +106,7 @@ class WidgetSyncService {
           'sinceFlavor': e.sinceFlavor.name,
           'targetDate': e.targetDate,
           'resolvedDate': result.resolvedDate.toIsoString(),
+          'startDate': e.startDate,
           'signedDaysDelta': result.signedDaysDelta,
           'absDays': result.absDays,
           'primaryText': formatted.primary,
@@ -101,12 +118,6 @@ class WidgetSyncService {
           'repeatFrequency': e.repeatFrequency.name,
           'usualGapDays': e.usualGapDays,
           'feb29Rule': settings.feb29Rule.name,
-          if (hasCustomGrad) ...{
-            'gradientColors':
-                app.resolvedColors.map((c) => c.toARGB32()).toList(),
-            'gradientAngle': app.resolvedAngleDeg,
-            'gradientIsDark': app.isDarkGradient,
-          },
         };
       }).toList();
 
@@ -142,11 +153,13 @@ class WidgetSyncService {
   static Future<bool> requestPinWidget({
     String? eventId,
     WidgetStyle style = WidgetStyle.minimal,
+    WidgetAccent accent = WidgetAccent.auto,
   }) async {
     try {
       final ok = await _channel.invokeMethod<bool>('pinWidget', {
         'eventId': eventId ?? '',
         'style': style.name,
+        'accent': accent.name,
       });
       return ok ?? false;
     } catch (e) {

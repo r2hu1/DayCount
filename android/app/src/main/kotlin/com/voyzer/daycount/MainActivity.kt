@@ -26,6 +26,19 @@ class MainActivity : FlutterActivity() {
         // Ensure midnight refresh and WorkManager fallback are armed on launch.
         WidgetRefreshScheduler.scheduleNextMidnight(applicationContext)
         WidgetRefreshScheduler.ensurePeriodicWork(applicationContext)
+
+        // Handle long-press -> Reconfigure cleanly without blocking widget placement.
+        if (intent?.action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE) {
+            val appWidgetId = intent.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID,
+            )
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                setResult(RESULT_OK, resultValue)
+                intent.data = Uri.parse("daycount://widgets?appWidgetId=$appWidgetId")
+            }
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -52,6 +65,7 @@ class MainActivity : FlutterActivity() {
                 "pinWidget" -> {
                     val eventId = call.argument<String>("eventId")?.ifBlank { null }
                     val style = call.argument<String>("style")?.ifBlank { "minimal" } ?: "minimal"
+                    val accent = call.argument<String>("accent")?.ifBlank { "auto" } ?: "auto"
                     val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
                     if (!appWidgetManager.isRequestPinAppWidgetSupported) {
                         result.success(false)
@@ -63,7 +77,7 @@ class MainActivity : FlutterActivity() {
                         "list" -> DayCountListWidgetReceiver::class.java
                         else -> DayCountWidgetReceiver::class.java
                     }
-                    WidgetDataStore.savePendingConfig(applicationContext, eventId, style)
+                    WidgetDataStore.savePendingConfig(applicationContext, eventId, style, accent)
                     val callbackIntent = Intent(
                         applicationContext,
                         WidgetPinSuccessReceiver::class.java,
@@ -71,8 +85,9 @@ class MainActivity : FlutterActivity() {
                         action = WidgetPinSuccessReceiver.ACTION_PIN_SUCCESS
                         putExtra(WidgetPinSuccessReceiver.EXTRA_EVENT_ID, eventId ?: "")
                         putExtra(WidgetPinSuccessReceiver.EXTRA_STYLE, style)
+                        putExtra(WidgetPinSuccessReceiver.EXTRA_ACCENT, accent)
                     }
-                    val requestCode = ((eventId ?: "default") + "_" + style).hashCode()
+                    val requestCode = ((eventId ?: "default") + "_" + style + "_" + accent).hashCode()
                     val successCallback = PendingIntent.getBroadcast(
                         applicationContext,
                         requestCode,

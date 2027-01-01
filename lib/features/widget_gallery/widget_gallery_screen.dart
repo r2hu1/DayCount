@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,13 +8,12 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
-import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
+import '../../core/models/app_settings.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
 import '../../core/widgets_bridge/widget_sync_service.dart';
-import '../event_editor/card_appearance_sheet.dart';
 
 class WidgetGalleryScreen extends ConsumerStatefulWidget {
   const WidgetGalleryScreen({super.key, this.initialEventId});
@@ -28,7 +29,10 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
   bool _pinSupported = false;
   bool _pinning = false;
   String? _selectedEventId;
+  WidgetSize _selectedSize = WidgetSize.small;
   WidgetStyle _selectedStyle = WidgetStyle.minimal;
+  WidgetAccent _selectedAccent = WidgetAccent.auto;
+  bool? _previewDarkOverride;
 
   @override
   void initState() {
@@ -39,6 +43,300 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
     });
   }
 
+  _DisplayCount _formatDisplay(DayEvent ev, AppSettings settings) {
+    final now = DateTime.now();
+    final target = LocalDate.parse(ev.targetDate);
+    final start = ev.startDate != null ? LocalDate.parse(ev.startDate!) : null;
+    final res = DateMathEngine.evaluate(
+      now: now,
+      mode: ev.mode,
+      sinceFlavor: ev.sinceFlavor,
+      targetDate: target,
+      startDate: start,
+      usualGapDays: ev.usualGapDays,
+      repeatFrequency: ev.repeatFrequency,
+      customRepeatInterval: ev.customRepeatInterval,
+      pastBehavior: ev.pastBehavior,
+      feb29Rule: settings.feb29Rule,
+    );
+    final isUntil = ev.mode == EventMode.until;
+    final isPassedUntil = isUntil && res.signedDaysDelta < 0;
+    final isToday = res.signedDaysDelta == 0;
+    final tag = isUntil ? 'Until' : 'Since';
+    final d = res.resolvedDate;
+    final dt = DateTime(d.year, d.month, d.day);
+    final dateText = isUntil
+        ? 'until ${DateFormat('EEE, d MMM').format(dt)}'
+        : 'since ${DateFormat('d MMM y').format(dt)}';
+
+    if (isToday) {
+      return _DisplayCount(
+        numeral: 'Today',
+        unit: '',
+        caption: isUntil ? 'happening today' : 'started today',
+        subtitle: 'Today',
+        tag: tag,
+        isUntil: isUntil,
+        progress: res.progress,
+        absDays: 0,
+        icon: ev.icon,
+        title: ev.title,
+        colorKey: ev.colorKey,
+      );
+    }
+
+    if (isPassedUntil) {
+      final ago = NumberFormat.decimalPattern().format(res.absDays);
+      final agoUnit = res.absDays == 1 ? 'day ago' : 'days ago';
+      return _DisplayCount(
+        numeral: 'Done',
+        unit: '',
+        caption: '$ago $agoUnit',
+        subtitle: 'Done · $ago $agoUnit',
+        tag: 'Until',
+        isUntil: true,
+        progress: 1.0,
+        absDays: res.absDays,
+        icon: ev.icon,
+        title: ev.title,
+        colorKey: ev.colorKey,
+      );
+    }
+
+    if (res.absDays > 9999) {
+      final years = res.absDays ~/ 365;
+      final months = (res.absDays % 365) ~/ 30;
+      return _DisplayCount(
+        numeral: '${years}y ${months}m',
+        unit: '',
+        caption: dateText,
+        subtitle: '${years}y ${months}m ${isUntil ? 'until' : 'since'}',
+        tag: tag,
+        isUntil: isUntil,
+        progress: res.progress,
+        absDays: res.absDays,
+        icon: ev.icon,
+        title: ev.title,
+        colorKey: ev.colorKey,
+      );
+    }
+
+    final numStr = NumberFormat.decimalPattern().format(res.absDays);
+    final unitStr = res.absDays == 1 ? 'day' : 'days';
+    return _DisplayCount(
+      numeral: numStr,
+      unit: unitStr,
+      caption: dateText,
+      subtitle: '$numStr $unitStr ${isUntil ? 'until' : 'since'}',
+      tag: tag,
+      isUntil: isUntil,
+      progress: res.progress,
+      absDays: res.absDays,
+      icon: ev.icon,
+      title: ev.title,
+      colorKey: ev.colorKey,
+    );
+  }
+
+  Color _accentColorFor(
+    WidgetAccent accent,
+    bool isUntil,
+    String colorKey,
+  ) {
+    return switch (accent) {
+      WidgetAccent.mint => DayCountTokens.heroMint,
+      WidgetAccent.lavender => DayCountTokens.heroLavender,
+      WidgetAccent.yellow => DayCountTokens.heroYellow,
+      WidgetAccent.mono => const Color(0xFFEEEDF1),
+      WidgetAccent.auto => switch (colorKey.toLowerCase()) {
+          'mint' || 'emerald' || 'teal' => DayCountTokens.heroMint,
+          'lavender' || 'indigo' || 'ocean' || 'sky' =>
+            DayCountTokens.heroLavender,
+          'yellow' || 'amber' => DayCountTokens.heroYellow,
+          'blush' || 'rose' || 'coral' || 'terracotta' =>
+            const Color(0xFFF6D5D0),
+          'lilac' || 'violet' => const Color(0xFFE3D7F7),
+          'sage' => const Color(0xFFD9ECD2),
+          _ => isUntil ? DayCountTokens.heroLavender : DayCountTokens.heroMint,
+        },
+    };
+  }
+
+  Future<void> _openEventPicker(
+    List<DayEvent> events,
+    AppSettings settings,
+    String? selectedId,
+  ) async {
+    final dc = context.dc;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      backgroundColor: dc.canvas,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
+      builder: (ctx) => FractionallySizedBox(
+        heightFactor: 0.65,
+        child: Column(
+          children: [
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: dc.track,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                AppSpacing.md,
+                AppSpacing.screen,
+                AppSpacing.sm,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Choose a count', style: AppTypography.titleBar(dc.ink)),
+              ),
+            ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen,
+                  AppSpacing.sm,
+                  AppSpacing.screen,
+                  AppSpacing.xl,
+                ),
+                itemCount: events.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (_, idx) {
+                  final ev = events[idx];
+                  final disp = _formatDisplay(ev, settings);
+                  final accent = _accentColorFor(
+                    WidgetAccent.auto,
+                    disp.isUntil,
+                    ev.colorKey,
+                  );
+                  final selected = ev.id == selectedId;
+                  return RefCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    onTap: () => Navigator.of(ctx).pop(ev.id),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: accent,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: AppIcon(
+                            ev.icon,
+                            size: 18,
+                            color: const Color(0xFF141316),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                ev.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.titleRow(dc.ink),
+                              ),
+                              Text(
+                                disp.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption(dc.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (selected)
+                          Icon(LucideIcons.check, size: 18, color: dc.ink),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedEventId = picked);
+    }
+  }
+
+  Future<void> _showManualStepsSheet() async {
+    final dc = context.dc;
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      backgroundColor: dc.card,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.screen,
+          AppSpacing.sm,
+          AppSpacing.screen,
+          MediaQuery.paddingOf(ctx).bottom + AppSpacing.xl,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: dc.track,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Text('How to add a widget', style: AppTypography.titleBar(dc.ink)),
+            const SizedBox(height: AppSpacing.md),
+            _StepRow(
+              step: '1',
+              text: 'Long-press an empty space on your home screen.',
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _StepRow(
+              step: '2',
+              text:
+                  'Tap Widgets and find DayCount (Minimal, Pastel, Bold, or List).',
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _StepRow(
+              step: '3',
+              text:
+                  'Drag it onto your screen. Long-press the widget and tap Reconfigure to change it anytime.',
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            PrimaryPillButton(
+              label: 'Got it',
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
@@ -46,6 +344,7 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
         .where((e) => !e.isArchived)
         .toList();
     final settings = ref.watch(appSettingsProvider);
+    final previewDark = _previewDarkOverride ?? dc.isDark;
 
     DayEvent? selectedEvent;
     if (events.isNotEmpty) {
@@ -58,45 +357,71 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
       );
     }
 
-    var title = 'Japan trip';
-    var primary = '14';
-    var unit = 'days';
-    var dateLabel = '21 Jan 2027';
-    var colorKey = 'mint';
-    var iconKey = 'plane';
-    var mode = EventMode.until;
-    var isToday = false;
+    final display = selectedEvent != null
+        ? _formatDisplay(selectedEvent, settings)
+        : const _DisplayCount(
+            numeral: '30',
+            unit: 'days',
+            caption: 'since 2 Dec 2026',
+            subtitle: '30 days since',
+            tag: 'Since',
+            isUntil: false,
+            progress: null,
+            absDays: 30,
+            icon: 'briefcase',
+            title: 'Started New Job',
+            colorKey: 'mint',
+          );
 
-    if (selectedEvent != null) {
-      final res = DateMathEngine.evaluate(
-        now: DateTime.now(),
-        mode: selectedEvent.mode,
-        sinceFlavor: selectedEvent.sinceFlavor,
-        targetDate: LocalDate.parse(selectedEvent.targetDate),
-        repeatFrequency: selectedEvent.repeatFrequency,
-        customRepeatInterval: selectedEvent.customRepeatInterval,
-        pastBehavior: selectedEvent.pastBehavior,
-        feb29Rule: settings.feb29Rule,
-      );
-      title = selectedEvent.title;
-      isToday = res.signedDaysDelta == 0;
-      primary = isToday ? 'Today' : '${res.absDays}';
-      unit = res.effectiveMode == EventMode.until ? 'days' : 'days since';
-      dateLabel = selectedEvent.targetDate;
-      colorKey = selectedEvent.colorKey;
-      iconKey = selectedEvent.icon;
-      mode = res.effectiveMode;
-    }
+    final listRows = events.isNotEmpty
+        ? events.map((e) => _formatDisplay(e, settings)).toList()
+        : [
+            display,
+            const _DisplayCount(
+              numeral: '14',
+              unit: 'days',
+              caption: 'until Sat, 31 Jan',
+              subtitle: '14 days until',
+              tag: 'Until',
+              isUntil: true,
+              progress: 0.65,
+              absDays: 14,
+              icon: 'plane',
+              title: 'Japan trip',
+              colorKey: 'lavender',
+            ),
+            const _DisplayCount(
+              numeral: '1,204',
+              unit: 'days',
+              caption: 'since 15 Sep 2023',
+              subtitle: '1,204 days since',
+              tag: 'Since',
+              isUntil: false,
+              progress: null,
+              absDays: 1204,
+              icon: 'heart',
+              title: 'Anniversary',
+              colorKey: 'mint',
+            ),
+          ];
 
-    final isList = _selectedStyle == WidgetStyle.list;
-    final appearances = ref.watch(allCardAppearancesProvider);
-    final selectedAppearance = selectedEvent != null
-        ? (appearances[selectedEvent.id] ?? const CardAppearance.none())
-        : const CardAppearance.none();
+    final isList = _selectedSize == WidgetSize.list;
+    final effectiveStyle = isList ? WidgetStyle.list : _selectedStyle;
+    final showAccent =
+        !isList && (effectiveStyle == WidgetStyle.pastel || effectiveStyle == WidgetStyle.bold);
+    final accentColor = _accentColorFor(
+      _selectedAccent,
+      display.isUntil,
+      display.colorKey,
+    );
+
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
+      backgroundColor: dc.canvas,
       body: Column(
         children: [
+          // 1. Top bar
           RefTopBar(
             leading: CircleIconButton(
               icon: LucideIcons.chevronLeft,
@@ -104,227 +429,389 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
             ),
             title: 'Widgets',
           ),
+
           Expanded(
             child: ListView(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.screen,
-                AppSpacing.md,
-                AppSpacing.screen,
-                AppSpacing.xxxl,
-              ),
+              padding: const EdgeInsets.only(bottom: 120),
               children: [
-                Text(
-                  'Pick a count and a style. Each widget updates automatically at midnight.',
-                  style: AppTypography.body(dc.textSecondary),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-
-                // Live preview stage
-                Container(
-                  height: 212,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: dc.cardMuted,
-                    borderRadius: AppRadii.cardRadius,
-                  ),
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: _WidgetPreview(
-                    style: _selectedStyle,
-                    appearance: selectedAppearance,
-                    title: title,
-                    primary: primary,
-                    unit: unit,
-                    dateLabel: dateLabel,
-                    colorKey: colorKey,
-                    iconKey: iconKey,
-                    mode: mode,
-                    isToday: isToday,
-                    events: events,
-                    settings: settings,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-
-                // Style selector
-                Text(
-                  'STYLE',
-                  style: AppTypography.caption(dc.textSecondary),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final style in WidgetStyle.values) ...[
-                        _SelectPill(
-                          label: style.label,
-                          selected: _selectedStyle == style,
-                          onTap: () => setState(() => _selectedStyle = style),
+                // 2. Live 300dp preview stage with wallpaper + Light/Dark toggle
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                  child: ClipRRect(
+                    borderRadius: AppRadii.heroRadius,
+                    child: Container(
+                      height: 300,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: previewDark
+                              ? const [
+                                  Color(0xFF141821),
+                                  Color(0xFF121216),
+                                  Color(0xFF18201E),
+                                ]
+                              : const [
+                                  Color(0xFFE7F4EF),
+                                  Color(0xFFEDF0FA),
+                                  Color(0xFFF6F4E5),
+                                ],
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                      ],
-                    ],
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            top: 14,
+                            right: 14,
+                            child: PressableScale(
+                              haptic: true,
+                              onTap: () => setState(() {
+                                _previewDarkOverride = !previewDark;
+                              }),
+                              child: Container(
+                                height: 30,
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                decoration: BoxDecoration(
+                                  color: previewDark
+                                      ? const Color(0xCC18181A)
+                                      : const Color(0xCCFFFFFF),
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      previewDark
+                                          ? LucideIcons.moon
+                                          : LucideIcons.sun,
+                                      size: 13,
+                                      color: previewDark
+                                          ? const Color(0xFFF5F5F7)
+                                          : const Color(0xFF141316),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      previewDark ? 'Dark' : 'Light',
+                                      style: TextStyle(
+                                        fontFamily: AppTypography.family,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: previewDark
+                                            ? const Color(0xFFF5F5F7)
+                                            : const Color(0xFF141316),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Center(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              switchInCurve: Curves.easeOut,
+                              switchOutCurve: Curves.easeIn,
+                              child: _WidgetReplica(
+                                key: ValueKey(
+                                  '${_selectedSize.name}|${effectiveStyle.name}|${_selectedAccent.name}|$previewDark|${selectedEvent?.id}',
+                                ),
+                                size: _selectedSize,
+                                style: effectiveStyle,
+                                accentColor: accentColor,
+                                display: display,
+                                listRows: listRows,
+                                isDark: previewDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
 
-                if (!isList && events.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xl),
-                  Text(
-                    'COUNT',
-                    style: AppTypography.caption(dc.textSecondary),
+                // 3. Count selector row card
+                if (!isList) ...[
+                  const SizedBox(height: 24),
+                  _SectionLabel('Count'),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screen,
+                    ),
+                    child: RefCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      onTap: events.isEmpty
+                          ? null
+                          : () => _openEventPicker(
+                                events,
+                                settings,
+                                selectedEvent?.id,
+                              ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: accentColor,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: AppIcon(
+                              display.icon,
+                              size: 18,
+                              color: const Color(0xFF141316),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  display.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.titleRow(dc.ink),
+                                ),
+                                Text(
+                                  display.subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.caption(dc.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (events.isNotEmpty)
+                            Icon(
+                              LucideIcons.chevronRight,
+                              size: 18,
+                              color: dc.textSecondary,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                ],
+
+                // 4. Size segmented control
+                const SizedBox(height: 24),
+                _SectionLabel('Size'),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.screen,
+                  ),
+                  child: Container(
+                    height: 44,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: dc.card,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
                     child: Row(
                       children: [
-                        for (final ev in events) ...[
-                          _SelectPill(
-                            label: ev.title,
-                            selected: selectedEvent?.id == ev.id,
-                            onTap: () =>
-                                setState(() => _selectedEventId = ev.id),
+                        for (final s in WidgetSize.values)
+                          Expanded(
+                            child: PressableScale(
+                              haptic: true,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() => _selectedSize = s);
+                              },
+                              child: AnimatedContainer(
+                                duration: AppMotion.fast,
+                                curve: AppMotion.easeOut,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: _selectedSize == s
+                                      ? dc.black
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Text(
+                                  s.label,
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.family,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: _selectedSize == s
+                                        ? dc.onBlack
+                                        : dc.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // 5. Style thumbnail carousel (disabled for List)
+                const SizedBox(height: 24),
+                _SectionLabel('Style'),
+                const SizedBox(height: 8),
+                Opacity(
+                  opacity: isList ? 0.4 : 1.0,
+                  child: IgnorePointer(
+                    ignoring: isList,
+                    child: ShaderMask(
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Colors.white,
+                          Colors.white,
+                          Colors.transparent,
+                        ],
+                        stops: [0.0, 0.9, 1.0],
+                      ).createShader(bounds),
+                      blendMode: BlendMode.dstIn,
+                      child: SizedBox(
+                        height: 118,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.only(
+                            left: AppSpacing.screen,
+                            right: 36,
+                          ),
+                          children: [
+                            for (final st in const [
+                              WidgetStyle.minimal,
+                              WidgetStyle.pastel,
+                              WidgetStyle.bold,
+                            ]) ...[
+                              _StyleThumbnail(
+                                style: st,
+                                selected: _selectedStyle == st && !isList,
+                                accentColor: accentColor,
+                                numeral: display.numeral,
+                                isDark: dc.isDark,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _selectedStyle = st);
+                                },
+                              ),
+                              const SizedBox(width: 12),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 6. Accent swatches (Pastel and Bold only)
+                if (showAccent) ...[
+                  const SizedBox(height: 24),
+                  _SectionLabel('Accent'),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screen,
+                    ),
+                    child: Row(
+                      children: [
+                        for (final acc in WidgetAccent.values) ...[
+                          _AccentSwatch(
+                            accent: acc,
+                            color: _accentColorFor(
+                              acc,
+                              display.isUntil,
+                              display.colorKey,
+                            ),
+                            selected: _selectedAccent == acc,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _selectedAccent = acc);
+                            },
+                          ),
+                          const SizedBox(width: 12),
                         ],
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  RefCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.md,
-                    ),
-                    onTap: () async {
-                      final ev = selectedEvent;
-                      if (ev == null) return;
-                      final picked = await CardAppearanceSheet.show(
-                        context,
-                        initial: selectedAppearance,
-                        previewTitle: title,
-                        previewIcon: iconKey,
-                        previewCount: primary,
-                        previewUnit: isToday ? '' : unit,
-                        previewDate: dateLabel,
-                      );
-                      if (picked != null) {
-                        await ref.read(dayCountActionsProvider).setSetting(
-                              CardAppearance.settingKey(ev.id),
-                              picked.toJsonString(),
-                            );
-                      }
-                    },
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: selectedAppearance.isNone
-                                ? dc.cardMuted
-                                : null,
-                            gradient: selectedAppearance.toGradient(),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: dc.hairline),
-                          ),
-                          child: selectedAppearance.isNone
-                              ? Icon(
-                                  LucideIcons.palette,
-                                  size: 16,
-                                  color: dc.ink,
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Appearance',
-                                style: AppTypography.titleRow(dc.ink),
-                              ),
-                              Text(
-                                selectedAppearance.isNone
-                                    ? 'Predefined & custom gradients'
-                                    : selectedAppearance.isCustom
-                                        ? 'Custom gradient'
-                                        : selectedAppearance.presetKey,
-                                style: AppTypography.caption(dc.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          LucideIcons.chevronRight,
-                          size: 18,
-                          color: dc.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
+              ],
+            ),
+          ),
 
-                const SizedBox(height: AppSpacing.xl),
-                if (_pinSupported) ...[
-                  PrimaryPillButton(
-                    label: _pinning
-                        ? 'Opening launcher…'
-                        : isList
-                            ? 'Add list widget'
-                            : 'Add widget for $title',
-                    onPressed: _pinning
-                        ? null
-                        : () async {
-                            setState(() => _pinning = true);
-                            await WidgetSyncService.syncSnapshot(
-                              events: ref.read(allEventsProvider).value ??
-                                  const [],
-                              settings: settings,
-                              appearances: appearances,
-                            );
-                            final ok = await WidgetSyncService.requestPinWidget(
-                              eventId: isList ? null : selectedEvent?.id,
-                              style: _selectedStyle,
-                            );
-                            if (!mounted) return;
-                            setState(() => _pinning = false);
-                            if (!ok && context.mounted) {
-                              showRefSnackbar(
-                                context,
-                                'Could not pin automatically. Add it from your home screen widgets.',
-                              );
-                            }
-                          },
+          // 7. Sticky bottom bar with "Can't add it?" link + 56dp pill button
+          Container(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              10,
+              AppSpacing.screen,
+              bottomPad + 12,
+            ),
+            decoration: BoxDecoration(
+              color: dc.canvas,
+              border: Border(top: BorderSide(color: dc.hairline)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_pinSupported)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: PressableScale(
+                      onTap: _showManualStepsSheet,
+                      child: Text(
+                        "Can't add it?",
+                        style: AppTypography.caption(dc.textSecondary).copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.xl),
-                ],
-                RefCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Or add from your home screen',
-                        style: AppTypography.titleRow(dc.ink),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        '1. Long-press an empty space on your home screen.',
-                        style: AppTypography.body(dc.textSecondary),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        '2. Tap Widgets and find DayCount (Minimal, Pastel, Bold, or List).',
-                        style: AppTypography.body(dc.textSecondary),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        '3. Drag it onto your screen and resize it anytime.',
-                        style: AppTypography.body(dc.textSecondary),
-                      ),
-                    ],
+                PressableScale(
+                  haptic: true,
+                  onTap: _pinning
+                      ? null
+                      : () async {
+                          if (!_pinSupported) {
+                            await _showManualStepsSheet();
+                            return;
+                          }
+                          setState(() => _pinning = true);
+                          await WidgetSyncService.syncSnapshot(
+                            events: ref.read(allEventsProvider).value ?? const [],
+                            settings: settings,
+                          );
+                          final ok = await WidgetSyncService.requestPinWidget(
+                            eventId: isList ? null : selectedEvent?.id,
+                            style: effectiveStyle,
+                            accent: _selectedAccent,
+                          );
+                          if (!mounted) return;
+                          setState(() => _pinning = false);
+                          if (!ok && context.mounted) {
+                            await _showManualStepsSheet();
+                          }
+                        },
+                  child: Container(
+                    height: 56,
+                    width: double.infinity,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: dc.black,
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                    child: Text(
+                      _pinning
+                          ? 'Opening launcher…'
+                          : _pinSupported
+                              ? 'Add to home screen'
+                              : 'How to add it',
+                      style: AppTypography.button(dc.onBlack),
+                    ),
                   ),
                 ),
               ],
@@ -336,14 +823,200 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
   }
 }
 
-class _SelectPill extends StatelessWidget {
-  const _SelectPill({
-    required this.label,
+class _DisplayCount {
+  const _DisplayCount({
+    required this.numeral,
+    required this.unit,
+    required this.caption,
+    required this.subtitle,
+    required this.tag,
+    required this.isUntil,
+    required this.progress,
+    required this.absDays,
+    required this.icon,
+    required this.title,
+    required this.colorKey,
+  });
+
+  final String numeral;
+  final String unit;
+  final String caption;
+  final String subtitle;
+  final String tag;
+  final bool isUntil;
+  final double? progress;
+  final int absDays;
+  final String icon;
+  final String title;
+  final String colorKey;
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontFamily: AppTypography.family,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: context.dc.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+class _StepRow extends StatelessWidget {
+  const _StepRow({required this.step, required this.text});
+  final String step;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final dc = context.dc;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: dc.cardMuted,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            step,
+            style: TextStyle(
+              fontFamily: AppTypography.family,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: dc.ink,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text, style: AppTypography.body(dc.ink))),
+      ],
+    );
+  }
+}
+
+class _StyleThumbnail extends StatelessWidget {
+  const _StyleThumbnail({
+    required this.style,
+    required this.selected,
+    required this.accentColor,
+    required this.numeral,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final WidgetStyle style;
+  final bool selected;
+  final Color accentColor;
+  final String numeral;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dc = context.dc;
+    final cardBg = isDark ? const Color(0xFF18181A) : const Color(0xFFFFFFFF);
+    final isBold = style == WidgetStyle.bold;
+    final isPastel = style == WidgetStyle.pastel;
+    final ink = isBold
+        ? const Color(0xFF141316)
+        : (isDark ? const Color(0xFFF5F5F7) : const Color(0xFF141316));
+
+    return PressableScale(
+      haptic: true,
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 88,
+            height: 88,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isBold ? accentColor : cardBg,
+              gradient: isPastel
+                  ? RadialGradient(
+                      center: const Alignment(0.85, -0.85),
+                      radius: 1.25,
+                      colors: [
+                        accentColor.withValues(alpha: isDark ? 0.25 : 0.45),
+                        cardBg,
+                      ],
+                    )
+                  : null,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: selected ? dc.ink : dc.hairline,
+                width: selected ? 2.0 : 1.0,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: isBold
+                        ? Colors.white.withValues(alpha: 0.75)
+                        : accentColor,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  numeral,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            style.label,
+            style: TextStyle(
+              fontFamily: AppTypography.family,
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              color: selected ? dc.ink : dc.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccentSwatch extends StatelessWidget {
+  const _AccentSwatch({
+    required this.accent,
+    required this.color,
     required this.selected,
     required this.onTap,
   });
 
-  final String label;
+  final WidgetAccent accent;
+  final Color color;
   final bool selected;
   final VoidCallback onTap;
 
@@ -352,302 +1025,448 @@ class _SelectPill extends StatelessWidget {
     final dc = context.dc;
     return PressableScale(
       haptic: true,
+      pressedScale: 0.9,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? dc.black : dc.card,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: 'Geist',
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: selected ? dc.onBlack : dc.ink,
+      child: Column(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? dc.ink : dc.hairline,
+                width: selected ? 2.2 : 1.0,
+              ),
+            ),
+            child: selected
+                ? const Icon(
+                    LucideIcons.check,
+                    size: 14,
+                    color: Color(0xFF141316),
+                  )
+                : null,
           ),
-        ),
+          const SizedBox(height: 4),
+          Text(
+            accent.label,
+            style: TextStyle(
+              fontFamily: AppTypography.family,
+              fontSize: 11,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              color: selected ? dc.ink : dc.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _WidgetPreview extends StatelessWidget {
-  const _WidgetPreview({
+class _WidgetReplica extends StatelessWidget {
+  const _WidgetReplica({
+    super.key,
+    required this.size,
     required this.style,
-    required this.appearance,
-    required this.title,
-    required this.primary,
-    required this.unit,
-    required this.dateLabel,
-    required this.colorKey,
-    required this.iconKey,
-    required this.mode,
-    required this.isToday,
-    required this.events,
-    required this.settings,
+    required this.accentColor,
+    required this.display,
+    required this.listRows,
+    required this.isDark,
   });
 
+  final WidgetSize size;
   final WidgetStyle style;
-  final CardAppearance appearance;
-  final String title;
-  final String primary;
-  final String unit;
-  final String dateLabel;
-  final String colorKey;
-  final String iconKey;
-  final EventMode mode;
-  final bool isToday;
-  final List<DayEvent> events;
-  final dynamic settings;
+  final Color accentColor;
+  final _DisplayCount display;
+  final List<_DisplayCount> listRows;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
-    final dc = context.dc;
+    final cardBg = isDark ? const Color(0xFF18181A) : const Color(0xFFFFFFFF);
+    final divColor = isDark ? const Color(0xFF2A2A2D) : const Color(0xFFEEEDF1);
+    final baseInk = isDark ? const Color(0xFFF5F5F7) : const Color(0xFF141316);
+    final baseSec = isDark ? const Color(0xFF8E8E93) : const Color(0xFF7A7A7C);
+    final baseFaded =
+        isDark ? const Color(0xFF5A5A5F) : const Color(0xFFAEB0B4);
 
-    if (style == WidgetStyle.list) {
-      final rows = events.take(3).toList();
+    if (size == WidgetSize.list) {
+      final rows = listRows.take(3).toList();
       return Container(
-        width: 260,
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        width: 280,
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: dc.card,
-          borderRadius: AppRadii.widgetRadius,
+          color: cardBg,
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('DayCount', style: AppTypography.caption(dc.textSecondary)),
-            const SizedBox(height: AppSpacing.sm),
-            if (rows.isEmpty) ...[
-              const _PreviewRow(title: 'Japan trip', count: '14'),
-              const RefHairline(),
-              const _PreviewRow(title: 'Bike service', count: '42'),
-              const RefHairline(),
-              const _PreviewRow(title: 'Final exam', count: '30'),
-            ] else
-              for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) const RefHairline(),
-                _PreviewRow(
-                  title: rows[i].title,
-                  count: '${DateMathEngine.evaluate(
-                    now: DateTime.now(),
-                    mode: rows[i].mode,
-                    sinceFlavor: rows[i].sinceFlavor,
-                    targetDate: LocalDate.parse(rows[i].targetDate),
-                    repeatFrequency: rows[i].repeatFrequency,
-                    customRepeatInterval: rows[i].customRepeatInterval,
-                    pastBehavior: rows[i].pastBehavior,
-                    feb29Rule: settings.feb29Rule,
-                  ).absDays}',
+            Text(
+              'DayCount',
+              style: TextStyle(
+                fontFamily: AppTypography.family,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: baseSec,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) Container(height: 1, color: divColor),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: rows[i].isUntil
+                            ? DayCountTokens.heroLavender
+                            : DayCountTokens.heroMint,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: AppIcon(
+                        rows[i].icon,
+                        size: 15,
+                        color: const Color(0xFF141316),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            rows[i].title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: baseInk,
+                            ),
+                          ),
+                          Text(
+                            rows[i].caption,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 11,
+                              color: baseSec,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          rows[i].numeral,
+                          style: TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: baseInk,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        if (rows[i].unit.isNotEmpty) ...[
+                          const SizedBox(width: 2),
+                          Text(
+                            rows[i].unit[0],
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 10,
+                              color: baseFaded,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+              ),
+            ],
           ],
         ),
       );
     }
 
-    final customGrad = !appearance.isNone ? appearance : null;
-    final isPastel = style == WidgetStyle.pastel && customGrad == null;
-    final isBold =
-        customGrad == null && (style == WidgetStyle.bold || (!isPastel && isToday));
-    final bg = isBold ? dc.black : dc.card;
-    final fg = customGrad != null
-        ? customGrad.primaryInk
-        : (isPastel ? DayCountTokens.heroInk : (isBold ? dc.onBlack : dc.ink));
-    final sub = customGrad != null
-        ? customGrad.secondaryInk
-        : (isPastel
-            ? DayCountTokens.heroSecondary
-            : (isBold ? dc.onBlack.withValues(alpha: 0.65) : dc.textSecondary));
-    final unitColor = customGrad != null
-        ? customGrad.secondaryInk
-        : (isPastel
-            ? DayCountTokens.heroSecondary
-            : (isBold ? dc.onBlack.withValues(alpha: 0.55) : dc.textTertiary));
+    final isBold = style == WidgetStyle.bold;
+    final isPastel = style == WidgetStyle.pastel;
+    final ink = isBold ? const Color(0xFF141316) : baseInk;
+    final sec = isBold ? const Color(0xFF4A4F52) : baseSec;
+    final faded = isBold ? const Color(0xFF4A4F52) : baseFaded;
+    final tagBg = isBold
+        ? const Color(0x26141316)
+        : (isDark ? const Color(0xFF2A2A2D) : const Color(0xFFF5F4F7));
+    final chipBg = isBold ? Colors.white.withValues(alpha: 0.78) : accentColor;
 
-    if (style == WidgetStyle.compact) {
-      final compactContent = Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: customGrad != null
-                  ? customGrad.iconCircleBg
-                  : (isPastel
-                      ? Colors.white.withValues(alpha: 0.75)
-                      : dc.cardMuted),
-              shape: BoxShape.circle,
+    final decoration = BoxDecoration(
+      color: isBold ? accentColor : cardBg,
+      gradient: isPastel
+          ? RadialGradient(
+              center: const Alignment(0.85, -0.85),
+              radius: 1.25,
+              colors: [
+                accentColor.withValues(alpha: isDark ? 0.15 : 0.35),
+                cardBg,
+              ],
+            )
+          : null,
+      borderRadius: BorderRadius.circular(24),
+    );
+
+    if (size == WidgetSize.wide) {
+      return Container(
+        width: 296,
+        padding: const EdgeInsets.all(16),
+        decoration: decoration,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: chipBg,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: AppIcon(
+                              display.icon,
+                              size: 18,
+                              color: const Color(0xFF141316),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tagBg,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              display.tag,
+                              style: TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: isBold ? ink : baseSec,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        display.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        display.caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 12,
+                          color: sec,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      display.numeral,
+                      style: TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: display.numeral.length > 5 ? 30 : 40,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -1.5,
+                        color: ink,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    if (display.unit.isNotEmpty) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        display.unit,
+                        style: TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 14,
+                          color: faded,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ),
-            child: AppIcon(
-              iconKey,
-              size: 16,
-              color: customGrad != null
-                  ? customGrad.iconCircleFg
-                  : (isPastel ? DayCountTokens.heroInk : dc.ink),
+            if (display.isUntil && display.progress != null) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: SizedBox(
+                  height: 4,
+                  width: double.infinity,
+                  child: Stack(
+                    children: [
+                      Container(
+                        color: isBold ? const Color(0x26141316) : divColor,
+                      ),
+                      FractionallySizedBox(
+                        widthFactor: display.progress!.clamp(0.0, 1.0),
+                        child: Container(
+                          color: isBold
+                              ? const Color(0xFF141316)
+                              : accentColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    // Small (2×2) replica
+    return Container(
+      width: 168,
+      height: 168,
+      padding: const EdgeInsets.all(16),
+      decoration: decoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: chipBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: AppIcon(
+                  display.icon,
+                  size: 18,
+                  color: const Color(0xFF141316),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: tagBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  display.tag,
+                  style: TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: isBold ? ink : baseSec,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            display.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: AppTypography.family,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: ink,
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const Spacer(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.titleRow(fg),
+                  display.numeral,
+                  style: TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -1.0,
+                    color: ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
-                Text(
-                  isToday ? 'Today' : dateLabel,
-                  maxLines: 1,
-                  style: AppTypography.caption(sub),
-                ),
+                if (display.unit.isNotEmpty) ...[
+                  const SizedBox(width: 4),
+                  Text(
+                    display.unit,
+                    style: TextStyle(
+                      fontFamily: AppTypography.family,
+                      fontSize: 12,
+                      color: faded,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                isToday ? '0' : primary,
-                style: AppTypography.gridCount(fg),
-              ),
-              const SizedBox(width: 2),
-              Text(
-                mode == EventMode.until ? 'd' : 's',
-                style: AppTypography.unitSmall(unitColor),
-              ),
-            ],
-          ),
-        ],
-      );
-      return Container(
-        width: 280,
-        height: 76,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        decoration: BoxDecoration(
-          color: customGrad == null ? bg : null,
-          gradient: customGrad?.toGradient(),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: compactContent,
-      );
-    }
-
-    final squareContent = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: customGrad != null
-                ? customGrad.iconCircleBg
-                : (isPastel
-                    ? Colors.white.withValues(alpha: 0.85)
-                    : (isBold
-                        ? dc.onBlack.withValues(alpha: 0.14)
-                        : dc.cardMuted)),
-            shape: BoxShape.circle,
-          ),
-          child: AppIcon(
-            iconKey,
-            size: 15,
-            color: customGrad?.iconCircleFg ?? fg,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.titleRow(fg),
-        ),
-        const Spacer(),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              primary,
-              style: AppTypography.gridCount(fg),
-            ),
-            if (!isToday) ...[
-              const SizedBox(width: AppSpacing.xs),
-              Flexible(
-                child: Text(
-                  unit,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.unitSmall(unitColor),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
-    );
-
-    if (isPastel) {
-      return SizedBox(
-        width: 172,
-        height: 172,
-        child: HeroMeshContainer(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: squareContent,
-        ),
-      );
-    }
-
-    return Container(
-      width: 172,
-      height: 172,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: customGrad == null ? bg : null,
-        gradient: customGrad?.toGradient(),
-        borderRadius: AppRadii.widgetRadius,
-      ),
-      child: squareContent,
-    );
-  }
-}
-
-class _PreviewRow extends StatelessWidget {
-  const _PreviewRow({required this.title, required this.count});
-  final String title;
-  final String count;
-
-  @override
-  Widget build(BuildContext context) {
-    final dc = context.dc;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.body(dc.ink),
+          const SizedBox(height: 2),
+          Text(
+            display.caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: AppTypography.family,
+              fontSize: 11,
+              color: sec,
             ),
           ),
-          Text(count, style: AppTypography.titleRow(dc.ink)),
         ],
       ),
     );

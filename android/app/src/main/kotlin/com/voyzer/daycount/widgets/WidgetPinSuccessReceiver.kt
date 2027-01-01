@@ -14,6 +14,7 @@ class WidgetPinSuccessReceiver : BroadcastReceiver() {
         const val ACTION_PIN_SUCCESS = "com.voyzer.daycount.ACTION_WIDGET_PIN_SUCCESS"
         const val EXTRA_EVENT_ID = "extra_event_id"
         const val EXTRA_STYLE = "extra_style"
+        const val EXTRA_ACCENT = "extra_accent"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -25,13 +26,13 @@ class WidgetPinSuccessReceiver : BroadcastReceiver() {
 
         val eventId = intent.getStringExtra(EXTRA_EVENT_ID)?.ifBlank { null }
         val style = intent.getStringExtra(EXTRA_STYLE)?.ifBlank { "minimal" } ?: "minimal"
+        val accent = intent.getStringExtra(EXTRA_ACCENT)?.ifBlank { "auto" } ?: "auto"
 
         WidgetDataStore.saveConfig(
             context,
             appWidgetId,
-            WidgetConfig(eventId = eventId, style = style),
+            WidgetConfig(eventId = eventId, style = style, accent = accent),
         )
-        // Clear pending fallback now that we bound this specific widget ID.
         WidgetDataStore.consumePendingConfig(context)
 
         val pending = goAsync()
