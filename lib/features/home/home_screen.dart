@@ -233,19 +233,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // §2 Header: 56dp tall, +8dp top padding, settings left, ONLY search + add right.
+          // Header: empty left, + (add) then settings right (44dp targets, 4dp gap, 20dp right padding).
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.md,
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.screen,
                 MediaQuery.paddingOf(context).top + AppSpacing.sm,
-                AppSpacing.md,
+                AppSpacing.screen,
                 0,
               ),
               child: SizedBox(
                 height: 56,
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    CircleIconButton(
+                      icon: LucideIcons.plus,
+                      tooltip: 'New date',
+                      size: 44,
+                      iconSize: 22,
+                      onTap: () => AddEditEventSheet.show(context),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
                     CircleIconButton(
                       icon: LucideIcons.settings,
                       tooltip: 'Settings',
@@ -257,39 +266,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    CircleIconButton(
-                      icon: _searchOpen ? LucideIcons.x : LucideIcons.search,
-                      tooltip: 'Search',
-                      size: 44,
-                      iconSize: 22,
-                      onTap: () {
-                        setState(() {
-                          _searchOpen = !_searchOpen;
-                          if (!_searchOpen) {
-                            _searchController.clear();
-                            _query = '';
-                          }
-                        });
-                      },
-                    ),
-                    CircleIconButton(
-                      icon: LucideIcons.plus,
-                      tooltip: 'New date',
-                      size: 44,
-                      iconSize: 22,
-                      onTap: () => AddEditEventSheet.show(context),
-                    ),
                   ],
                 ),
               ),
             ),
           ),
 
-          // §3 Title block: 34sp w600 -0.8, subtitle 14sp w400 4dp below, 20dp gap to filters.
+          // Title block: 20dp side margins, 34sp w600 -0.8, subtitle 14sp w400 4dp below, 20dp gap to filters.
           SliverToBoxAdapter(
             child: Padding(
-              padding: AppSpacing.screenHorizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
               child: GestureDetector(
                 onLongPress: _showViewSheet,
                 child: Column(
@@ -307,54 +293,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
 
-          if (_searchOpen)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.screen,
-                  AppSpacing.md,
-                  AppSpacing.screen,
-                  0,
-                ),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  decoration: BoxDecoration(
-                    color: dc.card,
-                    borderRadius: AppRadii.searchRadius,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(LucideIcons.search, size: 18, color: dc.textSecondary),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          autofocus: true,
-                          style: AppTypography.body(dc.ink),
-                          decoration: const InputDecoration(
-                            hintText: 'Search dates, notes, categories',
-                            isDense: true,
-                          ),
-                          onChanged: (v) => setState(() => _query = v),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.screen)),
 
-          // §4 Segmented filter pills
+          // Filter row with leading 36dp circular search button that expands full width.
           SliverToBoxAdapter(
-            child: FilterPillRow(
+            child: _HomeFilterSearchRow(
               labels: tabLabels,
               selectedIndex: safeTabIndex,
-              onSelected: (i) => setState(() => _selectedTabIndex = i),
+              searchOpen: _searchOpen,
+              searchController: _searchController,
+              onSelectTab: (i) => setState(() => _selectedTabIndex = i),
+              onOpenSearch: () => setState(() => _searchOpen = true),
+              onCloseSearch: () {
+                _searchController.clear();
+                setState(() {
+                  _searchOpen = false;
+                  _query = '';
+                });
+              },
+              onQueryChanged: (v) => setState(() => _query = v),
             ),
           ),
 
@@ -456,6 +413,192 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxxl)),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeFilterSearchRow extends StatelessWidget {
+  const _HomeFilterSearchRow({
+    required this.labels,
+    required this.selectedIndex,
+    required this.searchOpen,
+    required this.searchController,
+    required this.onSelectTab,
+    required this.onOpenSearch,
+    required this.onCloseSearch,
+    required this.onQueryChanged,
+  });
+
+  final List<String> labels;
+  final int selectedIndex;
+  final bool searchOpen;
+  final TextEditingController searchController;
+  final ValueChanged<int> onSelectTab;
+  final VoidCallback onOpenSearch;
+  final VoidCallback onCloseSearch;
+  final ValueChanged<String> onQueryChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final dc = context.dc;
+    const pillHeight = 36.0;
+    const pillRadius = BorderRadius.all(Radius.circular(18));
+
+    return SizedBox(
+      height: pillHeight,
+      child: Stack(
+        alignment: Alignment.centerLeft,
+        children: [
+          // Pills row slides out left and fades when search opens
+          IgnorePointer(
+            ignoring: searchOpen,
+            child: AnimatedSlide(
+              offset: searchOpen ? const Offset(-0.12, 0) : Offset.zero,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              child: AnimatedOpacity(
+                opacity: searchOpen ? 0.0 : 1.0,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.screen,
+                  ),
+                  itemCount: labels.length + 1,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(width: AppSpacing.sm),
+                  itemBuilder: (_, idx) {
+                    if (idx == 0) {
+                      return Semantics(
+                        button: true,
+                        label: 'Search events',
+                        child: PressableScale(
+                          haptic: true,
+                          pressedScale: 0.94,
+                          onTap: onOpenSearch,
+                          child: Container(
+                            width: pillHeight,
+                            height: pillHeight,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: dc.card,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              LucideIcons.search,
+                              size: 18,
+                              color: dc.ink,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    final tabIdx = idx - 1;
+                    final selected = tabIdx == selectedIndex;
+                    return PressableScale(
+                      haptic: true,
+                      pressedScale: 0.96,
+                      onTap: () => onSelectTab(tabIdx),
+                      child: AnimatedContainer(
+                        duration: AppMotion.fast,
+                        curve: AppMotion.easeOut,
+                        height: pillHeight,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: selected ? dc.black : dc.card,
+                          borderRadius: pillRadius,
+                        ),
+                        child: Text(
+                          labels[tabIdx],
+                          maxLines: 1,
+                          style: AppTypography.filterPill(
+                            selected ? dc.onBlack : dc.ink,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+
+          // Expanded full-width search field
+          IgnorePointer(
+            ignoring: !searchOpen,
+            child: AnimatedOpacity(
+              opacity: searchOpen ? 1.0 : 0.0,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              child: searchOpen
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.screen,
+                      ),
+                      child: Container(
+                        height: pillHeight,
+                        padding: const EdgeInsets.only(left: 12, right: 6),
+                        decoration: BoxDecoration(
+                          color: dc.card,
+                          borderRadius: pillRadius,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Icon(
+                              LucideIcons.search,
+                              size: 18,
+                              color: dc.textSecondary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: searchController,
+                                autofocus: true,
+                                style: AppTypography.body(dc.ink),
+                                textAlignVertical: TextAlignVertical.center,
+                                decoration: InputDecoration(
+                                  hintText: 'Search events',
+                                  hintStyle:
+                                      AppTypography.body(dc.textSecondary),
+                                  isCollapsed: true,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                                onChanged: onQueryChanged,
+                              ),
+                            ),
+                            Semantics(
+                              button: true,
+                              label: 'Clear and close search',
+                              child: PressableScale(
+                                haptic: true,
+                                pressedScale: 0.9,
+                                onTap: onCloseSearch,
+                                child: SizedBox(
+                                  width: 28,
+                                  height: 28,
+                                  child: Icon(
+                                    LucideIcons.x,
+                                    size: 16,
+                                    color: dc.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
         ],
       ),
     );
