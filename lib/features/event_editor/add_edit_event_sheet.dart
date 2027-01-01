@@ -11,11 +11,13 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
+import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
 import '../../core/models/presets.dart';
+import 'card_appearance_sheet.dart';
 import 'icon_picker_sheet.dart';
 
 const _kUntilReminderOffsets = [
@@ -89,6 +91,7 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
   DisplayUnit _displayUnit = DisplayUnit.days;
   String _icon = 'calendar';
   String _colorKey = 'mint';
+  CardAppearance _appearance = const CardAppearance.none();
   String? _selectedPresetId;
   String? _categoryId;
   bool _isPinned = false;
@@ -116,6 +119,8 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
       _displayUnit = e.displayUnit;
       _icon = e.icon;
       _colorKey = e.colorKey;
+      _appearance =
+          ref.read(allCardAppearancesProvider)[e.id] ?? const CardAppearance.none();
       _categoryId = e.categoryId;
       _isPinned = e.isPinned;
       _usualGapController.text = e.usualGapDays?.toString() ?? '';
@@ -284,6 +289,10 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
     if (_isPinned) {
       await ref.read(dayCountActionsProvider).setPinnedEvent(id, true);
     }
+    await ref.read(dayCountActionsProvider).setSetting(
+          CardAppearance.settingKey(id),
+          _appearance.toJsonString(),
+        );
     if (widget.isOnboarding) {
       await ref
           .read(dayCountActionsProvider)
@@ -454,6 +463,74 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                                 const SizedBox(width: AppSpacing.sm),
                                 Text(
                                   'Icon',
+                                  style: AppTypography.tab(dc.ink, selected: true),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        PressableScale(
+                          haptic: true,
+                          onTap: () async {
+                            final picked = await CardAppearanceSheet.show(
+                              context,
+                              initial: _appearance,
+                              previewTitle: _titleController.text.trim().isEmpty
+                                  ? 'Your event'
+                                  : _titleController.text.trim(),
+                              previewIcon: _icon,
+                              previewCount: previewResult.signedDaysDelta == 0
+                                  ? 'Today'
+                                  : '${previewResult.absDays}',
+                              previewUnit: previewResult.signedDaysDelta == 0
+                                  ? ''
+                                  : (previewResult.absDays == 1
+                                      ? 'day'
+                                      : 'days'),
+                              previewDate: dateText,
+                            );
+                            if (picked != null && mounted) {
+                              setState(() {
+                                _appearance = picked;
+                                _dirty = true;
+                              });
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
+                            ),
+                            decoration: BoxDecoration(
+                              color: dc.card,
+                              borderRadius: AppRadii.pillRadius,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 22,
+                                  height: 22,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: _appearance.isNone
+                                        ? dc.cardMuted
+                                        : null,
+                                    gradient: _appearance.toGradient(),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: dc.hairline),
+                                  ),
+                                  child: _appearance.isNone
+                                      ? Icon(
+                                          LucideIcons.palette,
+                                          size: 12,
+                                          color: dc.ink,
+                                        )
+                                      : null,
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  'Appearance',
                                   style: AppTypography.tab(dc.ink, selected: true),
                                 ),
                               ],

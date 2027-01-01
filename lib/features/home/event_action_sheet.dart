@@ -9,6 +9,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
+import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/app_settings.dart';
@@ -17,6 +18,7 @@ import '../../core/models/local_date.dart';
 import '../event_detail/reset_sheet.dart';
 import '../event_detail/share_card_sheet.dart';
 import '../event_editor/add_edit_event_sheet.dart';
+import '../event_editor/card_appearance_sheet.dart';
 import '../widget_gallery/widget_gallery_screen.dart';
 
 class EventActionSheet extends ConsumerStatefulWidget {
@@ -395,6 +397,43 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                                   ),
                                   _insetDivider(dc),
                                 ],
+                                _MoreRow(
+                                  icon: LucideIcons.palette,
+                                  label: 'Appearance',
+                                  onTap: () async {
+                                    HapticFeedback.lightImpact();
+                                    final navCtx = Navigator.of(context).context;
+                                    final current = ref.read(
+                                          allCardAppearancesProvider,
+                                        )[e.id] ??
+                                        const CardAppearance.none();
+                                    Navigator.of(context).pop();
+                                    final picked =
+                                        await CardAppearanceSheet.show(
+                                      navCtx,
+                                      initial: current,
+                                      previewTitle: e.title,
+                                      previewIcon: e.icon,
+                                      previewCount: isToday
+                                          ? 'Today'
+                                          : '${result.absDays}',
+                                      previewUnit: isToday
+                                          ? ''
+                                          : (result.effectiveMode ==
+                                                  EventMode.until
+                                              ? 'days'
+                                              : 'days since'),
+                                      previewDate: dateShort,
+                                    );
+                                    if (picked != null) {
+                                      await actions.setSetting(
+                                        CardAppearance.settingKey(e.id),
+                                        picked.toJsonString(),
+                                      );
+                                    }
+                                  },
+                                ),
+                                _insetDivider(dc),
                                 _MoreRow(
                                   icon: LucideIcons.bell,
                                   label: 'Set reminder',

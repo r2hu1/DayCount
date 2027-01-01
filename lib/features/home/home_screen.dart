@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
+import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
@@ -183,6 +184,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final dc = context.dc;
     final settings = ref.watch(appSettingsProvider);
+    final appearances = ref.watch(allCardAppearancesProvider);
     final eventsAsync = ref.watch(allEventsProvider);
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final allEvents = eventsAsync.value ?? const <DayEvent>[];
@@ -365,6 +367,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: EventCard(
                     event: hero,
                     settings: settings,
+                    appearance: appearances[hero.id],
                     isHero: true,
                     onTap: () => _openDetail(hero!),
                     onLongPress: () => _showActionSheet(hero!),
@@ -388,6 +391,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     return EventCard(
                       event: e,
                       settings: settings,
+                      appearance: appearances[e.id],
                       isCompactGrid: true,
                       onTap: () => _openDetail(e),
                       onLongPress: () => _showActionSheet(e),
@@ -407,6 +411,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     return EventCard(
                       event: e,
                       settings: settings,
+                      appearance: appearances[e.id],
                       isCompactGrid: false,
                       onTap: () => _openDetail(e),
                       onLongPress: () => _showActionSheet(e),

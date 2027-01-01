@@ -438,11 +438,15 @@ class TickProgressBar extends StatelessWidget {
     required this.progress,
     this.tickCount = 24,
     this.height = 14,
+    this.filledColor,
+    this.emptyColor,
   });
 
   final double progress;
   final int tickCount;
   final double height;
+  final Color? filledColor;
+  final Color? emptyColor;
 
   @override
   Widget build(BuildContext context) {
@@ -461,8 +465,8 @@ class TickProgressBar extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 color: i < filledCount
-                    ? DayCountTokens.heroBlack
-                    : DayCountTokens.heroTickEmpty,
+                    ? (filledColor ?? DayCountTokens.heroBlack)
+                    : (emptyColor ?? DayCountTokens.heroTickEmpty),
                 borderRadius: BorderRadius.circular(AppRadii.tick),
               ),
             ),

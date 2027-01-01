@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
+import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/app_settings.dart';
@@ -23,6 +24,7 @@ class EventCard extends StatelessWidget {
     this.isHero = false,
     this.isCompactGrid = true,
     this.nowOverride,
+    this.appearance,
   });
 
   final DayEvent event;
@@ -32,6 +34,7 @@ class EventCard extends StatelessWidget {
   final bool isHero;
   final bool isCompactGrid;
   final DateTime? nowOverride;
+  final CardAppearance? appearance;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +94,10 @@ class EventCard extends StatelessWidget {
         ? '${event.title}, Today, $dateFull.'
         : '${event.title}, $countStr $unitHeroStr, $dateFull.';
 
-    // 5. Hero card (ALWAYS light pastel blobs on white, dark text, ~220dp tall)
+    final customApp =
+        (appearance != null && !appearance!.isNone) ? appearance : null;
+
+    // 5. Hero card (custom gradient if set, otherwise light pastel blobs on white)
     if (isHero) {
       String? progressLabel;
       if (result.effectiveMode == EventMode.until && start != null) {
@@ -104,6 +110,109 @@ class EventCard extends StatelessWidget {
         progressLabel = '${result.absDays} of ${event.usualGapDays} days';
       }
 
+      final heroInk = customApp?.primaryInk ?? DayCountTokens.heroInk;
+      final heroSub = customApp?.secondaryInk ?? DayCountTokens.heroSecondary;
+      final heroCircleBg = customApp?.iconCircleBg ?? iconBg;
+      final heroCircleFg = customApp?.iconCircleFg ?? iconFg;
+
+      final heroBody = SizedBox(
+        height: 180,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: heroCircleBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: AppIcon(event.icon, size: 18, color: heroCircleFg),
+                ),
+                const Spacer(),
+                Text(
+                  isToday ? 'Today' : 'by $dateFull',
+                  style: AppTypography.caption(heroSub),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              event.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.titleHero(heroInk),
+            ),
+            const Spacer(),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  isToday ? 'Today' : countStr,
+                  style: AppTypography.heroCount(
+                    heroInk,
+                    sizeOverride: isToday ? 46 : 64,
+                  ),
+                ),
+                if (!isToday) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    unitHeroStr,
+                    style: AppTypography.unitHero(heroSub),
+                  ),
+                ],
+              ],
+            ),
+            const Spacer(),
+            Row(
+              children: [
+                TickProgressBar(
+                  progress: result.progress ?? 0.0,
+                  tickCount: 24,
+                  height: 14,
+                  filledColor: heroInk,
+                  emptyColor: heroInk.withValues(alpha: 0.18),
+                ),
+                const Spacer(),
+                if (progressLabel != null)
+                  Flexible(
+                    child: Text(
+                      progressLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption(heroSub),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      if (customApp != null) {
+        return Semantics(
+          button: true,
+          label: semanticsLabel,
+          excludeSemantics: true,
+          child: PressableScale(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: Container(
+              padding: const EdgeInsets.all(AppSpacing.screen),
+              decoration: BoxDecoration(
+                gradient: customApp.toGradient(),
+                borderRadius: AppRadii.heroRadius,
+              ),
+              child: heroBody,
+            ),
+          ),
+        );
+      }
+
       return Semantics(
         button: true,
         label: semanticsLabel,
@@ -112,85 +221,7 @@ class EventCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.screen),
           onTap: onTap,
           onLongPress: onLongPress,
-          child: SizedBox(
-            height: 180, // + 40dp padding = ~220dp total height
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: iconBg,
-                        shape: BoxShape.circle,
-                      ),
-                      child: AppIcon(event.icon, size: 18, color: iconFg),
-                    ),
-                    const Spacer(),
-                    Text(
-                      isToday ? 'Today' : 'by $dateFull',
-                      style: AppTypography.caption(DayCountTokens.heroSecondary),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  event.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.titleHero(DayCountTokens.heroInk),
-                ),
-                const Spacer(),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      isToday ? 'Today' : countStr,
-                      style: AppTypography.heroCount(
-                        DayCountTokens.heroInk,
-                        sizeOverride: isToday ? 46 : 64,
-                      ),
-                    ),
-                    if (!isToday) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        unitHeroStr,
-                        style: AppTypography.unitHero(
-                          DayCountTokens.heroSecondary,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const Spacer(),
-                Row(
-                  children: [
-                    TickProgressBar(
-                      progress: result.progress ?? 0.0,
-                      tickCount: 24,
-                      height: 14,
-                    ),
-                    const Spacer(),
-                    if (progressLabel != null)
-                      Flexible(
-                        child: Text(
-                          progressLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.caption(
-                            DayCountTokens.heroSecondary,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          child: heroBody,
         ),
       );
     }
@@ -239,8 +270,90 @@ class EventCard extends StatelessWidget {
       );
     }
 
-    // 6. 2-column grid white card (20dp radius, 16dp pad, 1:1)
+    // 6. 2-column grid white card (or custom gradient card)
     if (isCompactGrid) {
+      final gridInk = customApp?.primaryInk ?? dc.ink;
+      final gridSub = customApp?.secondaryInk ?? dc.textSecondary;
+      final gridUnit = customApp?.secondaryInk ?? dc.textTertiary;
+      final gridCircleBg = customApp?.iconCircleBg ??
+          (iconBg.toARGB32() == dc.card.toARGB32() ? dc.cardMuted : iconBg);
+      final gridCircleFg = customApp?.iconCircleFg ?? iconFg;
+
+      final gridBody = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (result.progress != null)
+            RingProgress(
+              progress: result.progress!,
+              size: 28,
+              strokeWidth: 2.5,
+              trackColor: customApp != null
+                  ? gridInk.withValues(alpha: 0.2)
+                  : dc.hairline,
+              progressColor: gridInk,
+            )
+          else
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: gridCircleBg,
+                shape: BoxShape.circle,
+              ),
+              child: AppIcon(event.icon, size: 16, color: gridCircleFg),
+            ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            event.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.titleGrid(gridInk),
+          ),
+          const Spacer(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(countStr, style: AppTypography.gridCount(gridInk)),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  unitGridStr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.unitSmall(gridUnit),
+                ),
+              ),
+              Text(
+                dateShort,
+                style: AppTypography.dateSmall(gridSub),
+              ),
+            ],
+          ),
+        ],
+      );
+
+      if (customApp != null) {
+        return Semantics(
+          button: true,
+          label: semanticsLabel,
+          excludeSemantics: true,
+          child: PressableScale(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: Container(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                gradient: customApp.toGradient(),
+                borderRadius: AppRadii.cardRadius,
+              ),
+              child: gridBody,
+            ),
+          ),
+        );
+      }
+
       return Semantics(
         button: true,
         label: semanticsLabel,
@@ -250,60 +363,7 @@ class EventCard extends StatelessWidget {
           radius: AppRadii.cardRadius,
           onTap: onTap,
           onLongPress: onLongPress,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (result.progress != null)
-                RingProgress(
-                  progress: result.progress!,
-                  size: 28,
-                  strokeWidth: 2.5,
-                  trackColor: dc.hairline,
-                  progressColor: dc.ink,
-                )
-              else
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: iconBg.toARGB32() == dc.card.toARGB32()
-                        ? dc.cardMuted
-                        : iconBg,
-                    shape: BoxShape.circle,
-                  ),
-                  child: AppIcon(event.icon, size: 16, color: iconFg),
-                ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                event.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleGrid(dc.ink),
-              ),
-              const Spacer(),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(countStr, style: AppTypography.gridCount(dc.ink)),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      unitGridStr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.unitSmall(dc.textTertiary),
-                    ),
-                  ),
-                  Text(
-                    dateShort,
-                    style: AppTypography.dateSmall(dc.textSecondary),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          child: gridBody,
         ),
       );
     }
