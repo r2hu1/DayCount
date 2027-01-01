@@ -17,6 +17,9 @@ const kIconCategories = <String>[
   'Love',
   'Celebrate',
   'Nature',
+  'Devices',
+  'Media',
+  'Other',
 ];
 
 class AppIconChoice {
@@ -187,7 +190,54 @@ final Map<String, IconData> _iconMap = {
   for (final c in kAppIconChoices) c.key: c.data,
 };
 
-/// Complete searchable list: curated tagged icons first, plus all remaining 2,400+ Lucide icons.
+String _inferIconCategory(String key) {
+  final k = key.toLowerCase();
+  bool has(List<String> words) => words.any((w) => k.contains(w));
+
+  if (has(['calendar', 'clock', 'alarm', 'timer', 'hourglass', 'bell', 'schedule', 'watch', 'history'])) {
+    return 'Events';
+  }
+  if (has(['plane', 'flight', 'luggage', 'baggage', 'map', 'compass', 'globe', 'earth', 'tent', 'mountain', 'palm', 'ship', 'anchor', 'train', 'bus', 'passport', 'ticket', 'route', 'navigation', 'milestone', 'signpost', 'hotel', 'bed_double', 'island', 'lighthouse', 'tower', 'castle', 'landmark'])) {
+    return 'Travel';
+  }
+  if (has(['book', 'graduation', 'school', 'pencil', 'pen_', 'library', 'microscope', 'flask', 'calculator', 'language', 'brain', 'notebook', 'ruler', 'eraser', 'highlighter', 'atom', 'dna', 'sigma', 'pi_', 'compass_drafting', 'backpack', 'study', 'dictionary', 'test_tube'])) {
+    return 'Study';
+  }
+  if (has(['briefcase', 'laptop', 'code', 'terminal', 'git_', 'rocket', 'target', 'presentation', 'file', 'folder', 'mail', 'inbox', 'send', 'users', 'user', 'building', 'office', 'award', 'badge', 'clipboard', 'chart', 'graph', 'kanban', 'workflow', 'database', 'server', 'cpu', 'bug', 'wrench_work'])) {
+    return 'Work';
+  }
+  if (has(['dumbbell', 'activity', 'heart_pulse', 'pulse', 'foot', 'droplet', 'water', 'moon', 'apple', 'coffee', 'tea', 'pill', 'stethoscope', 'syringe', 'bandage', 'thermometer', 'bone', 'eye', 'ear', 'accessibility', 'salad', 'carrot', 'banana', 'citrus', 'cup_soda', 'flame', 'biohazard', 'hospital', 'cross'])) {
+    return 'Health';
+  }
+  if (has(['home', 'house', 'door', 'window', 'key', 'lock', 'sofa', 'armchair', 'lamp', 'light', 'hammer', 'paint', 'brush', 'scissors', 'shirt', 'utensil', 'fork', 'spoon', 'knife', 'chef', 'oven', 'microwave', 'fridge', 'washing', 'bath', 'shower', 'toilet', 'couch', 'broom', 'trash', 'package', 'box', 'bed', 'chair', 'table', 'fan', 'heater', 'plug', 'bulb', 'fence'])) {
+    return 'Home';
+  }
+  if (has(['car', 'bike', 'bicycle', 'truck', 'fuel', 'gauge', 'cog', 'gear', 'wrench', 'tool', 'tire', 'wheel', 'tractor', 'ambulance', 'taxi', 'van', 'bus', 'motor', 'parking', 'traffic', 'road', 'scooter', 'tram'])) {
+    return 'Vehicle';
+  }
+  if (has(['dollar', 'euro', 'pound', 'indian_rupee', 'rupee', 'yen', 'bitcoin', 'wallet', 'credit_card', 'banknote', 'piggy', 'coin', 'receipt', 'invoice', 'percent', 'badge_dollar', 'badge_percent', 'trending', 'scale', 'shopping', 'cart', 'store', 'gem', 'diamond', 'tag', 'barcode', 'qr_code', 'calculator'])) {
+    return 'Money';
+  }
+  if (has(['heart', 'smile', 'laugh', 'frown', 'meh', 'baby', 'dog', 'cat', 'paw', 'bird', 'fish', 'rabbit', 'turtle', 'snail', 'phone', 'message', 'chat', 'handshake', 'hug', 'kiss', 'ring', 'family'])) {
+    return 'Love';
+  }
+  if (has(['cake', 'party', 'gift', 'trophy', 'medal', 'crown', 'sparkle', 'star', 'music', 'guitar', 'drum', 'piano', 'mic', 'film', 'video', 'movie', 'game', 'dice', 'popcorn', 'wine', 'beer', 'martini', 'pizza', 'ice_cream', 'candy', 'cookie', 'balloon', 'confetti', 'ticket', 'tv', 'clapper', 'drama'])) {
+    return 'Celebrate';
+  }
+  if (has(['sprout', 'leaf', 'flower', 'tree', 'plant', 'sun', 'cloud', 'rain', 'snow', 'wind', 'tornado', 'rainbow', 'wave', 'ocean', 'feather', 'bug', 'butterfly', 'clover', 'wheat', 'grape', 'cherry', 'nut', 'shell', 'sunrise', 'sunset', 'umbrella', 'zap', 'bolt', 'cactus', 'palm'])) {
+    return 'Nature';
+  }
+  if (has(['wifi', 'bluetooth', 'radio', 'signal', 'battery', 'usb', 'cable', 'router', 'monitor', 'screen', 'tablet', 'smartphone', 'mouse', 'keyboard', 'printer', 'scanner', 'webcam', 'headphone', 'speaker', 'volume', 'cast', 'airplay', 'nfc', 'rss', 'circuit', 'chip', 'hard_drive', 'memory', 'gamepad', 'joystick'])) {
+    return 'Devices';
+  }
+  if (has(['play', 'pause', 'stop', 'skip', 'rewind', 'fast_forward', 'camera', 'image', 'photo', 'picture', 'gallery', 'aperture', 'focus', 'crop', 'rotate', 'flip', 'zoom', 'sliders', 'settings', 'palette', 'layers', 'shape', 'circle', 'square', 'triangle', 'hexagon', 'octagon', 'diamond', 'pentagon'])) {
+    return 'Media';
+  }
+  return 'Other';
+}
+
+/// Complete searchable list: curated tagged icons first, plus all remaining 2,400+ Lucide icons
+/// automatically organized into semantic categories.
 final List<AppIconChoice> kAllIconChoices = () {
   final curatedKeys = {for (final c in kAppIconChoices) c.key};
   final extras = <AppIconChoice>[];
@@ -198,7 +248,7 @@ final List<AppIconChoice> kAllIconChoices = () {
       AppIconChoice(
         key: entry.key,
         label: lucideIconLabel(entry.key),
-        category: 'All',
+        category: _inferIconCategory(entry.key),
         keywords: words,
         data: entry.value,
       ),
