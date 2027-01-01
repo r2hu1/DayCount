@@ -74,30 +74,45 @@ class _WidgetPreviewMockupState extends State<WidgetPreviewMockup>
             offset: Offset(0, 16 * (1 - phoneT)),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Container(
-                width: 240,
-                height: 506,
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF141316),
-                  borderRadius: BorderRadius.circular(40),
-                  border: isDark
-                      ? Border.all(color: const Color(0xFF2A2A2D), width: 1)
-                      : null,
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 40,
-                      offset: Offset(0, 20),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(34),
-                  child: CustomPaint(
-                    painter: _WallpaperPainter(isDark: isDark),
-                    child: Stack(
-                      children: [
+              child: ClipRect(
+                child: SizedBox(
+                  width: 268,
+                  height: 368,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        top: 0,
+                        left: 14,
+                        right: 14,
+                        height: 506,
+                        child: Container(
+                          width: 240,
+                          height: 506,
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF141316),
+                            borderRadius: BorderRadius.circular(40),
+                            border: isDark
+                                ? Border.all(
+                                    color: const Color(0xFF2A2A2D),
+                                    width: 1,
+                                  )
+                                : null,
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x18000000),
+                                blurRadius: 24,
+                                offset: Offset(0, 12),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(34),
+                            child: CustomPaint(
+                              painter: _WallpaperPainter(isDark: isDark),
+                              child: Stack(
+                                children: [
                         // Punch-hole camera centered 12dp from top
                         Positioned(
                           top: 12,
@@ -286,6 +301,31 @@ class _WidgetPreviewMockupState extends State<WidgetPreviewMockup>
                         ),
                       ],
                     ),
+                  ),
+                ),
+              ),
+            ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 52,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  dc.canvas.withValues(alpha: 0.0),
+                                  dc.canvas,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

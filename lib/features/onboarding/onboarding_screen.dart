@@ -550,8 +550,18 @@ class _Slide4 extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 360),
-                    child: const WidgetPreviewMockup(),
+                    constraints: const BoxConstraints(
+                      maxWidth: 332,
+                      maxHeight: 456,
+                    ),
+                    child: const SizedBox(
+                      width: double.infinity,
+                      child: FittedBox(
+                        fit: BoxFit.fitWidth,
+                        alignment: Alignment.topCenter,
+                        child: WidgetPreviewMockup(),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
