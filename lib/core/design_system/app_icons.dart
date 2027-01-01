@@ -237,8 +237,9 @@ String _inferIconCategory(String key) {
 }
 
 /// Complete searchable list: curated tagged icons first, plus all remaining 2,400+ Lucide icons
-/// automatically organized into semantic categories.
-final List<AppIconChoice> kAllIconChoices = () {
+/// automatically organized into semantic categories. Computed on demand so hot reload always
+/// picks up category changes immediately.
+List<AppIconChoice> buildAllIconChoices() {
   final curatedKeys = {for (final c in kAppIconChoices) c.key};
   final extras = <AppIconChoice>[];
   for (final entry in kAllLucideIcons.entries) {
@@ -255,7 +256,7 @@ final List<AppIconChoice> kAllIconChoices = () {
     );
   }
   return [...kAppIconChoices, ...extras];
-}();
+}
 
 IconData appIconData(String key) {
   return _iconMap[key] ??

@@ -113,22 +113,23 @@ class _IconPickerSheetState extends ConsumerState<IconPickerSheet> {
   }
 
   List<AppIconChoice> _filteredIcons() {
+    final allIcons = buildAllIconChoices();
     if (_query.trim().isNotEmpty) {
-      return kAllIconChoices.where((c) => c.matches(_query)).toList();
+      return allIcons.where((c) => c.matches(_query)).toList();
     }
     final cat = kIconCategories[_categoryIdx];
     if (cat == 'All') {
-      return kAllIconChoices;
+      return allIcons;
     }
     if (cat == 'Recent') {
       final result = <AppIconChoice>[];
       for (final k in _recentKeys) {
-        final match = kAllIconChoices.where((c) => c.key == k);
+        final match = allIcons.where((c) => c.key == k);
         if (match.isNotEmpty) result.add(match.first);
       }
       return result.isEmpty ? kAppIconChoices.take(12).toList() : result;
     }
-    return kAppIconChoices.where((c) => c.category == cat).toList();
+    return allIcons.where((c) => c.category == cat).toList();
   }
 
   @override
@@ -218,7 +219,9 @@ class _IconPickerSheetState extends ConsumerState<IconPickerSheet> {
             child: icons.isEmpty
                 ? Center(
                     child: Text(
-                      'No icons match "$_query"',
+                      _query.trim().isNotEmpty
+                          ? 'No icons match "$_query"'
+                          : 'No icons in this category',
                       style: AppTypography.body(dc.textSecondary),
                     ),
                   )
