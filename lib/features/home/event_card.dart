@@ -331,11 +331,142 @@ class EventCard extends StatelessWidget {
       );
     }
 
-    // COMPACT CARD (calm, simplified, no tag pills, no black bars, hidden ticks at 0)
+    // COMPACT CARD (calm, simplified, honors custom Appearance gradient if set)
     if (isCompactGrid) {
-      final tickBase =
-          dc.isDark ? const Color(0xFFF5F4F7) : const Color(0xFF141316);
-      final numeralColor = isPassedUntil ? dc.textTertiary : dc.ink;
+      final hasGrad = customApp != null;
+      final gridInk = hasGrad ? customApp.primaryInk : dc.ink;
+      final gridSub = hasGrad ? customApp.secondaryInk : dc.textSecondary;
+      final gridUnit = hasGrad ? customApp.secondaryInk : dc.textTertiary;
+      final gridChipBg = hasGrad ? customApp.iconCircleBg : chipBg;
+      final gridChipFg = hasGrad ? customApp.iconCircleFg : chipFg;
+      final tickBase = hasGrad
+          ? customApp.primaryInk
+          : (dc.isDark ? const Color(0xFFF5F4F7) : const Color(0xFF141316));
+      final numeralColor =
+          isPassedUntil ? (hasGrad ? gridSub : dc.textTertiary) : gridInk;
+
+      final compactContent = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Row 1: 36dp rounded-square icon chip + optional pin top-right
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: gridChipBg,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: AppIcon(iconKey, size: 18, color: gridChipFg),
+              ),
+              const Spacer(),
+              if (event.isPinned)
+                Icon(
+                  LucideIcons.pin,
+                  size: 13,
+                  color: gridUnit,
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          // Title (15sp Medium, max 2 lines)
+          Text(
+            event.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: AppTypography.family,
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              height: 1.2,
+              color: gridInk,
+            ),
+          ),
+          const SizedBox(height: 2),
+          // Caption directly under title
+          Text(
+            captionShort,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: AppTypography.family,
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: gridSub,
+            ),
+          ),
+          const Spacer(),
+          // Hero row bottom-left: numeral 36sp + unit 14sp on shared baseline
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  isToday ? 'Today' : countStr,
+                  style: TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 36,
+                    fontWeight: FontWeight.w600,
+                    height: 1.0,
+                    letterSpacing: -1.1,
+                    color: numeralColor,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (!isToday) ...[
+                  const SizedBox(width: 4),
+                  Text(
+                    unitWord,
+                    style: TextStyle(
+                      fontFamily: AppTypography.family,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: gridUnit,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          // Slim tick bar under hero (hidden on Today or 0 progress)
+          if (!isToday && progressValue > 0) ...[
+            const SizedBox(height: 8),
+            _CalmTickBar(
+              progress: progressValue,
+              tickWidth: 3,
+              tickHeight: 10,
+              gap: 3,
+              radius: 1.5,
+              baseColor: tickBase,
+            ),
+          ],
+        ],
+      );
+
+      if (hasGrad) {
+        return Semantics(
+          button: true,
+          label: semanticsLabel,
+          excludeSemantics: true,
+          child: PressableScale(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: customApp.toGradient(),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: compactContent,
+            ),
+          ),
+        );
+      }
 
       return Semantics(
         button: true,
@@ -346,113 +477,96 @@ class EventCard extends StatelessWidget {
           radius: BorderRadius.circular(24),
           onTap: onTap,
           onLongPress: onLongPress,
+          child: compactContent,
+        ),
+      );
+    }
+
+    // List row card (honors custom Appearance gradient if set)
+    final hasListGrad = customApp != null;
+    final listInk = hasListGrad ? customApp.primaryInk : dc.ink;
+    final listSub = hasListGrad ? customApp.secondaryInk : dc.textSecondary;
+    final listUnit = hasListGrad ? customApp.secondaryInk : dc.textTertiary;
+    final listChipBg = hasListGrad ? customApp.iconCircleBg : chipBg;
+    final listChipFg = hasListGrad ? customApp.iconCircleFg : chipFg;
+    final listContent = Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: listChipBg,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: AppIcon(iconKey, size: 18, color: listChipFg),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Row 1: 36dp rounded-square icon chip + optional pin top-right
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: chipBg,
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: AppIcon(iconKey, size: 18, color: chipFg),
-                  ),
-                  const Spacer(),
-                  if (event.isPinned)
-                    Icon(
-                      LucideIcons.pin,
-                      size: 13,
-                      color: dc.textTertiary,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Title (15sp Medium, max 2 lines)
               Text(
                 event.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: AppTypography.family,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  height: 1.2,
-                  color: dc.ink,
-                ),
-              ),
-              const SizedBox(height: 2),
-              // Caption directly under title (12sp #7A7A7C)
-              Text(
-                captionShort,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: AppTypography.family,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: dc.textSecondary,
-                ),
+                style: AppTypography.titleRow(listInk),
               ),
-              const Spacer(),
-              // Hero row bottom-left: numeral 36sp + unit 14sp on shared baseline
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.bottomLeft,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      isToday ? 'Today' : countStr,
-                      style: TextStyle(
-                        fontFamily: AppTypography.family,
-                        fontSize: 36,
-                        fontWeight: FontWeight.w600,
-                        height: 1.0,
-                        letterSpacing: -1.1,
-                        color: numeralColor,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    if (!isToday) ...[
-                      const SizedBox(width: 4),
-                      Text(
-                        unitWord,
-                        style: TextStyle(
-                          fontFamily: AppTypography.family,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: dc.textTertiary,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                captionFull,
+                style: AppTypography.dateSmall(listSub),
               ),
-              // Slim tick bar under hero (hidden on Today or 0 progress)
-              if (!isToday && progressValue > 0) ...[
-                const SizedBox(height: 8),
-                _CalmTickBar(
-                  progress: progressValue,
-                  tickWidth: 3,
-                  tickHeight: 10,
-                  gap: 3,
-                  radius: 1.5,
-                  baseColor: tickBase,
-                ),
-              ],
             ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              isToday ? 'Today' : countStr,
+              style: AppTypography.gridCount(
+                isPassedUntil ? listUnit : listInk,
+                sizeOverride: 28,
+              ),
+            ),
+            if (!isToday) ...[
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                unitWord,
+                style: AppTypography.unitSmall(listUnit),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+
+    if (hasListGrad) {
+      return Semantics(
+        button: true,
+        label: semanticsLabel,
+        excludeSemantics: true,
+        child: PressableScale(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Container(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            decoration: BoxDecoration(
+              gradient: customApp.toGradient(),
+              borderRadius: AppRadii.cardRadius,
+            ),
+            child: listContent,
           ),
         ),
       );
     }
 
-    // List row card
     return Semantics(
       button: true,
       label: semanticsLabel,
@@ -465,60 +579,7 @@ class EventCard extends StatelessWidget {
         radius: AppRadii.cardRadius,
         onTap: onTap,
         onLongPress: onLongPress,
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: chipBg,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: AppIcon(iconKey, size: 18, color: chipFg),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    event.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.titleRow(dc.ink),
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    captionFull,
-                    style: AppTypography.dateSmall(dc.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  isToday ? 'Today' : countStr,
-                  style: AppTypography.gridCount(
-                    isPassedUntil ? dc.textTertiary : dc.ink,
-                    sizeOverride: 28,
-                  ),
-                ),
-                if (!isToday) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    unitWord,
-                    style: AppTypography.unitSmall(dc.textTertiary),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
+        child: listContent,
       ),
     );
   }

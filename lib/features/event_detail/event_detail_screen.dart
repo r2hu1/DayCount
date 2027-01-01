@@ -11,6 +11,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
+import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
@@ -362,6 +363,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
         final milestoneAlertsEnabled = reminderOffsets.isNotEmpty;
         final reminderSummary = _formatReminderSummary(reminderOffsets);
 
+        final customApp = ref.watch(allCardAppearancesProvider)[event.id];
+        final hasCustomGrad = customApp != null && !customApp.isNone;
         final heroAccent = isSince
             ? DayCountTokens.heroMint
             : DayCountTokens.heroLavender;
@@ -369,13 +372,21 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
             dc.isDark ? const Color(0xFF1A1F1D) : const Color(0xFFFFFFFF);
         final heroBlobColor =
             heroAccent.withValues(alpha: dc.isDark ? 0.45 : 0.85);
-        const heroInk = DayCountTokens.heroInk;
-        const heroSub = DayCountTokens.heroSecondary;
+        final heroInk = hasCustomGrad
+            ? customApp.primaryInk
+            : DayCountTokens.heroInk;
+        final heroSub = hasCustomGrad
+            ? customApp.secondaryInk
+            : DayCountTokens.heroSecondary;
         final chipRawBg = DayCountTokens.iconBgForKey(event.colorKey);
-        final chipBg = chipRawBg.toARGB32() == 0xFFFFFFFF
-            ? Colors.white.withValues(alpha: 0.9)
-            : chipRawBg;
-        final chipFg = DayCountTokens.iconFgForBg(chipRawBg);
+        final chipBg = hasCustomGrad
+            ? customApp.iconCircleBg
+            : (chipRawBg.toARGB32() == 0xFFFFFFFF
+                ? Colors.white.withValues(alpha: 0.9)
+                : chipRawBg);
+        final chipFg = hasCustomGrad
+            ? customApp.iconCircleFg
+            : DayCountTokens.iconFgForBg(chipRawBg);
 
         final isDayZeroSince =
             isSince && result.absDays == 0 && unit == DisplayUnit.days;
@@ -487,28 +498,30 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                     bottomPad + 32,
                   ),
                   children: [
-                    // Hero card
+                    // Hero card (honors custom Appearance gradient if set)
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: heroBgBase,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            heroBlobColor,
-                            Color.lerp(
-                              heroAccent,
-                              const Color(0xFFFFFFFF),
-                              dc.isDark ? 0.15 : 0.45,
-                            )!,
-                            Color.lerp(
-                              heroAccent,
-                              DayCountTokens.heroYellow,
-                              0.35,
-                            )!,
-                          ],
-                        ),
+                        color: hasCustomGrad ? null : heroBgBase,
+                        gradient: hasCustomGrad
+                            ? customApp.toGradient()
+                            : LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  heroBlobColor,
+                                  Color.lerp(
+                                    heroAccent,
+                                    const Color(0xFFFFFFFF),
+                                    dc.isDark ? 0.15 : 0.45,
+                                  )!,
+                                  Color.lerp(
+                                    heroAccent,
+                                    DayCountTokens.heroYellow,
+                                    0.35,
+                                  )!,
+                                ],
+                              ),
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Column(
@@ -542,7 +555,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                                 ),
                                 child: Text(
                                   isSince ? 'Since' : 'Until',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: AppTypography.family,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
@@ -557,7 +570,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             event.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTypography.family,
                               fontSize: 22,
                               fontWeight: FontWeight.w600,
@@ -607,7 +620,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                                   const SizedBox(width: 6),
                                   Text(
                                     countUnit,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: AppTypography.family,
                                       fontSize: 24,
                                       fontWeight: FontWeight.w500,
@@ -628,7 +641,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               children: [
                                 Text(
                                   dateCaption,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: AppTypography.family,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w400,
