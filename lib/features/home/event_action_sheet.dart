@@ -439,6 +439,7 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                                               ? 'days'
                                               : 'days since'),
                                       previewDate: dateShort,
+                                      defaultIsMesh: e.isPinned,
                                     );
                                     if (picked != null) {
                                       await actions.setSetting(

@@ -488,6 +488,8 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                                       ? 'day'
                                       : 'days'),
                               previewDate: dateText,
+                              defaultIsMesh:
+                                  widget.existingEvent?.isPinned ?? false,
                             );
                             if (picked != null && mounted) {
                               setState(() {
