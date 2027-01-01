@@ -718,30 +718,37 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                   const SizedBox(height: 24),
                   _SectionLabel('Accent'),
                   const SizedBox(height: 10),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                  Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.screen,
                     ),
-                    child: Row(
-                      children: [
-                        for (final acc in WidgetAccent.values) ...[
-                          _AccentSwatch(
-                            accent: acc,
-                            color: _accentColorFor(
-                              acc,
-                              display.isUntil,
-                              display.colorKey,
-                            ),
-                            selected: _selectedAccent == acc,
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setState(() => _selectedAccent = acc);
-                            },
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 5,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 1.0,
+                      ),
+                      itemCount: WidgetAccent.values.length,
+                      itemBuilder: (_, idx) {
+                        final acc = WidgetAccent.values[idx];
+                        return _AccentSwatch(
+                          accent: acc,
+                          color: _accentColorFor(
+                            acc,
+                            display.isUntil,
+                            display.colorKey,
                           ),
-                          const SizedBox(width: 12),
-                        ],
-                      ],
+                          selected: _selectedAccent == acc,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _selectedAccent = acc);
+                          },
+                        );
+                      },
                     ),
                   ),
                 ],

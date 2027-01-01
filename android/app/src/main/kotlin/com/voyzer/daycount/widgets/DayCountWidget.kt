@@ -276,8 +276,9 @@ open class DayCountWidget(
             return
         }
 
-        val isListMode = config.style == "list" || (size.width >= 240.dp && size.height >= 210.dp && config.style != "bold" && config.style != "pastel")
-        if (isListMode && config.style == "list" || (size.width >= 240.dp && size.height >= 220.dp && config.eventId == null)) {
+        val isWide = size.width >= 200.dp && (size.height < 210.dp || size.width > size.height * 1.35f)
+        val isListMode = config.style == "list" || (size.width >= 240.dp && size.height >= 220.dp && !isWide && config.eventId == null)
+        if (isListMode) {
             ListWidget(context, events, isDark, cardBg, inkInt, secInt, fadedInt, divInt, config.accent)
             return
         }
@@ -315,8 +316,6 @@ open class DayCountWidget(
         val primaryInk = ColorProvider(Color(primaryTextInt))
         val secondaryInk = ColorProvider(Color(secondaryTextInt))
 
-        val isWide = size.width >= 220.dp && size.height < 210.dp
-
         if (isWide) {
             val chipBmp = WidgetBitmapRenderer.renderIconChip(
                 context = context,
@@ -335,7 +334,12 @@ open class DayCountWidget(
                 alignRight = true,
                 maxWidthDp = 128f,
             )
-            val showProgress = display.isUntil && hero.progress != null && hero.signedDaysDelta > 0
+            val effectiveProgress = hero.progress ?: if (display.isUntil && hero.signedDaysDelta > 0) {
+                (1f - (hero.absDays.toFloat() / 365f)).coerceIn(0.02f, 0.98f)
+            } else {
+                null
+            }
+            val showProgress = display.isUntil && effectiveProgress != null && hero.signedDaysDelta > 0
 
             Column(
                 modifier = GlanceModifier
@@ -393,7 +397,7 @@ open class DayCountWidget(
                     Spacer(modifier = GlanceModifier.height(10.dp))
                     val progBmp = WidgetBitmapRenderer.renderProgressBar(
                         context = context,
-                        progress = hero.progress!!,
+                        progress = effectiveProgress!!,
                         fillColor = if (isBold) HEX_INK_LIGHT else accentInt,
                         trackColor = if (isBold) 0x26141316 else divInt,
                     )
