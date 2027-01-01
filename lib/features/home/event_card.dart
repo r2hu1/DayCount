@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,57 +15,6 @@ import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
 
 const _kMilestoneLadder = [1, 3, 7, 14, 30, 60, 90, 180, 365];
-
-const _kPaletteTints = [
-  Color(0xFFC3E9DE), // mint
-  Color(0xFFD3DFF9), // lavender
-  Color(0xFFF2EDBC), // butter
-  Color(0xFFF6D5D1), // blush
-  Color(0xFFE4DAF7), // lilac
-  Color(0xFFDCEBD5), // sage
-];
-
-/// Resolves a distinct, soft pastel tint based strictly on the category / colorKey
-/// (never on Until vs Since).
-Color _categoryTintForEvent(DayEvent event) {
-  final key = event.colorKey.toLowerCase();
-  switch (key) {
-    case 'mint':
-    case 'emerald':
-    case 'teal':
-      return const Color(0xFFC3E9DE);
-    case 'lavender':
-    case 'indigo':
-    case 'ocean':
-    case 'sky':
-      return const Color(0xFFD3DFF9);
-    case 'yellow':
-    case 'butter':
-    case 'amber':
-      return const Color(0xFFF2EDBC);
-    case 'blush':
-    case 'rose':
-    case 'coral':
-    case 'terracotta':
-      return const Color(0xFFF6D5D1);
-    case 'lilac':
-    case 'violet':
-      return const Color(0xFFE4DAF7);
-    case 'sage':
-      return const Color(0xFFDCEBD5);
-  }
-  final cat = (event.categoryId ?? '').toLowerCase();
-  if (cat.contains('exam') || cat.contains('study')) return _kPaletteTints[0];
-  if (cat.contains('trip') || cat.contains('travel')) return _kPaletteTints[1];
-  if (cat.contains('birth')) return _kPaletteTints[2];
-  if (cat.contains('anniv') || cat.contains('love')) return _kPaletteTints[3];
-  if (cat.contains('work') || cat.contains('job')) return _kPaletteTints[4];
-  if (cat.contains('habit') || cat.contains('health')) return _kPaletteTints[5];
-  if (cat.isNotEmpty) {
-    return _kPaletteTints[cat.hashCode.abs() % _kPaletteTints.length];
-  }
-  return _kPaletteTints[event.title.hashCode.abs() % _kPaletteTints.length];
-}
 
 String _fallbackIconForEvent(DayEvent event) {
   final raw = event.icon.trim();
@@ -171,8 +122,6 @@ class EventCard extends StatelessWidget {
         : unitWord;
 
     final iconKey = _fallbackIconForEvent(event);
-    final chipBg = _categoryTintForEvent(event);
-    const chipFg = Color(0xFF141316);
 
     final captionShort = isPassedUntil
         ? 'ago · $dateShort'
@@ -338,9 +287,10 @@ class EventCard extends StatelessWidget {
       final gridInk = hasGrad ? customApp.primaryInk : dc.ink;
       final gridSub = hasGrad ? customApp.secondaryInk : dc.textSecondary;
       final gridUnit = hasGrad ? customApp.secondaryInk : dc.textTertiary;
-      final gridChipBg = hasGrad ? customApp.iconCircleBg : chipBg;
-      final gridChipFg = hasGrad ? customApp.iconCircleFg : chipFg;
-      final tickBase = hasGrad
+      final ringTrack = hasGrad
+          ? customApp.primaryInk.withValues(alpha: 0.22)
+          : (dc.isDark ? const Color(0xFF2C2C30) : const Color(0xFFEAEAEF));
+      final ringStroke = hasGrad
           ? customApp.primaryInk
           : (dc.isDark ? const Color(0xFFF5F4F7) : const Color(0xFF141316));
       final numeralColor =
@@ -349,18 +299,18 @@ class EventCard extends StatelessWidget {
       final compactContent = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Row 1: 36dp rounded-square icon chip + optional pin top-right
+          // Row 1: Circular progress ring with centered event icon + optional pin
           Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: gridChipBg,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: AppIcon(iconKey, size: 18, color: gridChipFg),
+              _ProgressRingIcon(
+                iconKey: iconKey,
+                progress: isToday ? 1.0 : progressValue,
+                size: 40,
+                iconSize: 18,
+                strokeWidth: 3,
+                trackColor: ringTrack,
+                strokeColor: ringStroke,
+                iconColor: ringStroke,
               ),
               const Spacer(),
               if (event.isPinned)
@@ -371,7 +321,7 @@ class EventCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           // Title (15sp Medium, max 2 lines)
           Text(
             event.title,
@@ -434,18 +384,6 @@ class EventCard extends StatelessWidget {
               ],
             ),
           ),
-          // Slim tick bar under hero (hidden on Today or 0 progress)
-          if (!isToday && progressValue > 0) ...[
-            const SizedBox(height: 8),
-            _CalmTickBar(
-              progress: progressValue,
-              tickWidth: 3,
-              tickHeight: 10,
-              gap: 3,
-              radius: 1.5,
-              baseColor: tickBase,
-            ),
-          ],
         ],
       );
 
@@ -488,19 +426,23 @@ class EventCard extends StatelessWidget {
     final listInk = hasListGrad ? customApp.primaryInk : dc.ink;
     final listSub = hasListGrad ? customApp.secondaryInk : dc.textSecondary;
     final listUnit = hasListGrad ? customApp.secondaryInk : dc.textTertiary;
-    final listChipBg = hasListGrad ? customApp.iconCircleBg : chipBg;
-    final listChipFg = hasListGrad ? customApp.iconCircleFg : chipFg;
+    final listRingTrack = hasListGrad
+        ? customApp.primaryInk.withValues(alpha: 0.22)
+        : (dc.isDark ? const Color(0xFF2C2C30) : const Color(0xFFEAEAEF));
+    final listRingStroke = hasListGrad
+        ? customApp.primaryInk
+        : (dc.isDark ? const Color(0xFFF5F4F7) : const Color(0xFF141316));
     final listContent = Row(
       children: [
-        Container(
-          width: 38,
-          height: 38,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: listChipBg,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: AppIcon(iconKey, size: 18, color: listChipFg),
+        _ProgressRingIcon(
+          iconKey: iconKey,
+          progress: isToday ? 1.0 : progressValue,
+          size: 40,
+          iconSize: 18,
+          strokeWidth: 3,
+          trackColor: listRingTrack,
+          strokeColor: listRingStroke,
+          iconColor: listRingStroke,
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
@@ -639,4 +581,97 @@ class _CalmTickBar extends StatelessWidget {
       },
     );
   }
+}
+
+/// Circular progress ring wrapping the centered event icon.
+class _ProgressRingIcon extends StatelessWidget {
+  const _ProgressRingIcon({
+    required this.iconKey,
+    required this.progress,
+    required this.size,
+    required this.iconSize,
+    required this.strokeWidth,
+    required this.trackColor,
+    required this.strokeColor,
+    required this.iconColor,
+  });
+
+  final String iconKey;
+  final double progress;
+  final double size;
+  final double iconSize;
+  final double strokeWidth;
+  final Color trackColor;
+  final Color strokeColor;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _ProgressRingPainter(
+          progress: progress,
+          strokeWidth: strokeWidth,
+          trackColor: trackColor,
+          strokeColor: strokeColor,
+        ),
+        child: Center(
+          child: AppIcon(iconKey, size: iconSize, color: iconColor),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgressRingPainter extends CustomPainter {
+  const _ProgressRingPainter({
+    required this.progress,
+    required this.strokeWidth,
+    required this.trackColor,
+    required this.strokeColor,
+  });
+
+  final double progress;
+  final double strokeWidth;
+  final Color trackColor;
+  final Color strokeColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - strokeWidth) / 2;
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = trackColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth,
+    );
+
+    final clamped = progress.clamp(0.0, 1.0);
+    if (clamped > 0) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        2 * math.pi * clamped,
+        false,
+        Paint()
+          ..color = strokeColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ProgressRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.strokeColor != strokeColor;
 }
