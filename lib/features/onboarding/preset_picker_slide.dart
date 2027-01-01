@@ -264,15 +264,17 @@ class _PresetPickerSlideState extends ConsumerState<PresetPickerSlide>
             duration: AppMotion.fast,
             curve: AppMotion.easeOut,
             constraints: const BoxConstraints(minHeight: 76),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
               color: selected ? dc.black : dc.card,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Stack(
               clipBehavior: Clip.none,
+              alignment: Alignment.center,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
                       width: 40,
@@ -365,16 +367,19 @@ class _PresetPickerSlideState extends ConsumerState<PresetPickerSlide>
       children: [
         for (var i = 0; i < options.length; i += 2) ...[
           if (i > 0) const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: _buildAnimatedTile(baseIndex + i, options[i])),
-              const SizedBox(width: 10),
-              Expanded(
-                child: i + 1 < options.length
-                    ? _buildAnimatedTile(baseIndex + i + 1, options[i + 1])
-                    : const SizedBox.shrink(),
-              ),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _buildAnimatedTile(baseIndex + i, options[i])),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: i + 1 < options.length
+                      ? _buildAnimatedTile(baseIndex + i + 1, options[i + 1])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
           ),
         ],
       ],

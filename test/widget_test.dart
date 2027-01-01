@@ -60,6 +60,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Continue with 1'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Bike service'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bike service'));
     await tester.pumpAndSettle();
     expect(find.text('Continue with 2'), findsOneWidget);
