@@ -369,40 +369,72 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SizedBox(height: AppSpacing.xl),
 
                 _Label('About'),
-                RefCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                HeroMeshContainer(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  onTap: _openDonateLink,
+                  child: Row(
                     children: [
-                      _NavRow(
-                        icon: LucideIcons.heart,
-                        title: 'Donate Developer',
-                        subtitle:
-                            'I built and maintain DayCount on my own. Support development on Buy Me a Coffee.',
-                        onTap: _openDonateLink,
-                      ),
-                      const RefHairline(),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.md,
+                      Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          shape: BoxShape.circle,
                         ),
+                        child: const Icon(
+                          LucideIcons.heart,
+                          size: 18,
+                          color: DayCountTokens.heroInk,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Free forever · No ads · No tracking · Offline',
-                              style: AppTypography.body(dc.ink),
+                              'Donate Developer',
+                              style: AppTypography.titleRow(
+                                DayCountTokens.heroInk,
+                              ),
                             ),
-                            const SizedBox(height: AppSpacing.xs),
+                            const SizedBox(height: 2),
                             Text(
-                              'Version $_version',
-                              style: AppTypography.caption(dc.textSecondary),
+                              'I built and maintain DayCount on my own. Support development on Buy Me a Coffee.',
+                              style: AppTypography.caption(
+                                DayCountTokens.heroSecondary,
+                              ),
                             ),
                           ],
                         ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      const Icon(
+                        LucideIcons.chevronRight,
+                        size: 18,
+                        color: DayCountTokens.heroSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                RefCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Free forever · No ads · No tracking · Offline',
+                        style: AppTypography.body(dc.ink),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Version $_version',
+                        style: AppTypography.caption(dc.textSecondary),
                       ),
                     ],
                   ),
