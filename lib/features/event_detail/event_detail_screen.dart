@@ -15,7 +15,7 @@ import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
 import '../event_editor/add_edit_event_sheet.dart';
-import '../widget_gallery/widget_gallery_screen.dart';
+import '../home/event_action_sheet.dart';
 import 'reset_sheet.dart';
 import 'share_card_sheet.dart';
 
@@ -138,99 +138,11 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     );
   }
 
-  Future<void> _showOverflow(DayEvent event, EventCountResult result) async {
-    final actions = ref.read(dayCountActionsProvider);
-    final dc = context.dc;
-    await showModalBottomSheet(
-      context: context,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.screen),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: dc.track,
-                    borderRadius: AppRadii.pillRadius,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(event.title, style: AppTypography.titleHero(dc.ink)),
-              const SizedBox(height: AppSpacing.md),
-              const RefHairline(),
-              _OverflowItem(
-                icon: LucideIcons.pencil,
-                label: 'Edit',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  AddEditEventSheet.show(context, existingEvent: event);
-                },
-              ),
-              _OverflowItem(
-                icon: LucideIcons.pin,
-                label: event.isPinned ? 'Unpin' : 'Pin to top',
-                onTap: () async {
-                  Navigator.of(ctx).pop();
-                  await actions.setPinnedEvent(event.id, !event.isPinned);
-                },
-              ),
-              _OverflowItem(
-                icon: LucideIcons.layoutGrid,
-                label: 'Add widget for this event',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          WidgetGalleryScreen(initialEventId: event.id),
-                    ),
-                  );
-                },
-              ),
-              _OverflowItem(
-                icon: LucideIcons.share,
-                label: 'Share card',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  ShareCardSheet.show(context, event: event, result: result);
-                },
-              ),
-              _OverflowItem(
-                icon: LucideIcons.archive,
-                label: event.isArchived ? 'Unarchive' : 'Archive',
-                onTap: () async {
-                  Navigator.of(ctx).pop();
-                  await actions.updateEventFields(
-                    event.id,
-                    DayEventsCompanion(
-                      isArchived: Value(!event.isArchived),
-                      updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
-                    ),
-                  );
-                },
-              ),
-              _OverflowItem(
-                icon: LucideIcons.trash2,
-                label: 'Delete',
-                destructive: true,
-                onTap: () async {
-                  Navigator.of(ctx).pop();
-                  await actions.softDeleteEvent(event.id);
-                  if (mounted) Navigator.of(context).pop();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
+  Future<void> _showOverflow(DayEvent event, EventCountResult result) {
+    return EventActionSheet.show(
+      context,
+      event: event,
+      settings: ref.read(appSettingsProvider),
     );
   }
 
@@ -776,35 +688,3 @@ class _RowCard extends StatelessWidget {
   }
 }
 
-class _OverflowItem extends StatelessWidget {
-  const _OverflowItem({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.destructive = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final dc = context.dc;
-    final color = destructive ? dc.destructive : dc.ink;
-    return PressableScale(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: color),
-            const SizedBox(width: AppSpacing.md),
-            Text(label, style: AppTypography.titleRow(color)),
-          ],
-        ),
-      ),
-    );
-  }
-}
