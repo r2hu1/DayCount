@@ -267,11 +267,10 @@ class EventCard extends StatelessWidget {
                   height: 32,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: iconBg,
+                    color: iconBg.toARGB32() == dc.card.toARGB32()
+                        ? dc.cardMuted
+                        : iconBg,
                     shape: BoxShape.circle,
-                    border: event.colorKey == 'white'
-                        ? Border.all(color: dc.hairline)
-                        : null,
                   ),
                   child: AppIcon(event.icon, size: 16, color: iconFg),
                 ),
@@ -329,11 +328,10 @@ class EventCard extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: iconBg,
+                color: iconBg.toARGB32() == dc.card.toARGB32()
+                    ? dc.cardMuted
+                    : iconBg,
                 shape: BoxShape.circle,
-                border: event.colorKey == 'white'
-                    ? Border.all(color: dc.hairline)
-                    : null,
               ),
               child: AppIcon(event.icon, size: 18, color: iconFg),
             ),

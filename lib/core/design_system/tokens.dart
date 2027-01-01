@@ -291,11 +291,19 @@ class DayCountTokens extends ThemeExtension<DayCountTokens> {
     for (final s in iconSwatches) {
       if (s.key == key) return s.color;
     }
-    return const Color(0xFFFFFFFF);
+    return switch (key) {
+      'emerald' || 'teal' => heroMint,
+      'ocean' || 'indigo' || 'sky' => heroLavender,
+      'amber' => heroYellow,
+      'rose' || 'coral' || 'terracotta' => const Color(0xFFF6D5D0),
+      'violet' => const Color(0xFFE3D7F7),
+      'slate' => const Color(0xFFF1F0F3),
+      _ => const Color(0xFFFFFFFF),
+    };
   }
 
   static Color iconFgForBg(Color bg) {
-    return bg.value == 0xFF141316
+    return bg.toARGB32() == 0xFF141316
         ? const Color(0xFFFFFFFF)
         : const Color(0xFF0A0A0A);
   }
