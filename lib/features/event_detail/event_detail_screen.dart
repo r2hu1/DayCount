@@ -18,6 +18,8 @@ import '../../core/models/local_date.dart';
 import '../event_editor/add_edit_event_sheet.dart';
 import '../home/event_action_sheet.dart';
 import '../widget_gallery/widget_gallery_screen.dart';
+import 'custom_date_picker_sheet.dart';
+import 'custom_time_picker_sheet.dart';
 import 'reset_sheet.dart';
 import 'share_card_sheet.dart';
 
@@ -218,24 +220,70 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     );
   }
 
-  Future<void> _pickDailyCheckIn(DayEvent event) async {
-    final initial = TimeOfDay(
-      hour: event.reminderHour,
-      minute: event.reminderMinute,
-    );
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initial,
+  Future<void> _pickStartDate(DayEvent event, LocalDate current) async {
+    HapticFeedback.selectionClick();
+    final maxD = event.mode == EventMode.since
+        ? LocalDate.fromDateTime(DateTime.now())
+        : null;
+    final picked = await CustomDatePickerSheet.show(
+      context,
+      initialDate: current,
+      title: event.mode == EventMode.since ? 'Start date' : 'Target date',
+      maxDate: maxD,
     );
     if (picked == null) return;
     await ref.read(dayCountActionsProvider).updateEventFields(
           event.id,
           DayEventsCompanion(
-            reminderHour: Value(picked.hour),
-            reminderMinute: Value(picked.minute),
+            targetDate: Value(picked.toIsoString()),
             updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
           ),
         );
+  }
+
+  Future<void> _pickDailyCheckIn(DayEvent event, TimeOfDay current) async {
+    HapticFeedback.selectionClick();
+    final picked = await CustomTimePickerSheet.show(
+      context,
+      initialTime: current,
+      title: 'Remind me daily',
+    );
+    if (picked == null) return;
+    final actions = ref.read(dayCountActionsProvider);
+    await actions.setSetting(
+      'checkin_reminder_hour_${event.id}',
+      picked.hour.toString(),
+    );
+    await actions.setSetting(
+      'checkin_reminder_min_${event.id}',
+      picked.minute.toString(),
+    );
+    await actions.updateEventFields(
+      event.id,
+      DayEventsCompanion(
+        reminderHour: Value(picked.hour),
+        reminderMinute: Value(picked.minute),
+        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
+  }
+
+  int _computeCheckInStreak(List<CheckIn> checkIns, LocalDate today) {
+    if (checkIns.isEmpty) return 0;
+    final dates = checkIns.map((c) => LocalDate.parse(c.date)).toSet();
+    final cursor = dates.contains(today)
+        ? today
+        : dates.contains(today.addDays(-1))
+            ? today.addDays(-1)
+            : null;
+    if (cursor == null) return 0;
+    var streak = 0;
+    var d = cursor;
+    while (dates.contains(d)) {
+      streak++;
+      d = d.addDays(-1);
+    }
+    return streak;
   }
 
   @override
@@ -243,7 +291,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     final dc = context.dc;
     final eventAsync = ref.watch(eventByIdProvider(widget.eventId));
     final settings = ref.watch(appSettingsProvider);
+    final rawSettings =
+        ref.watch(settingsRawProvider).value ?? const <String, String>{};
     final logsAsync = ref.watch(resetLogsForEventProvider(widget.eventId));
+    final checkInsAsync = ref.watch(checkInsForEventProvider(widget.eventId));
 
     return eventAsync.when(
       loading: () => Scaffold(
@@ -336,7 +387,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
         );
 
         final logs = logsAsync.value ?? const <ResetLog>[];
+        final checkIns = checkInsAsync.value ?? const <CheckIn>[];
         final todayLocal = LocalDate.fromDateTime(_now);
+        final checkInStreak = _computeCheckInStreak(checkIns, todayLocal);
+        final checkInByDate = {for (final c in checkIns) c.date: c};
+        final todayCheckIn = checkInByDate[todayLocal.toIsoString()];
+
+        final reminderEnabledForCheckIn =
+            rawSettings['checkin_reminder_enabled_${event.id}'] == 'true';
+        final checkInHour =
+            int.tryParse(rawSettings['checkin_reminder_hour_${event.id}'] ?? '') ??
+                21; // Default 9:00 PM
+        final checkInMin =
+            int.tryParse(rawSettings['checkin_reminder_min_${event.id}'] ?? '') ??
+                0;
+        final checkInTimeOfDay = TimeOfDay(hour: checkInHour, minute: checkInMin);
+        final checkInTimeLabel = checkInTimeOfDay.format(context);
         final sinceStats = DateMathEngine.computeSinceStats(
           today: todayLocal,
           currentSinceDate: target,
@@ -357,10 +423,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
             AppDatabase.parseReminderOffsets(event.reminderOffsets);
         final remindersEnabled = reminderOffsets.isNotEmpty;
         final reminderCount = reminderOffsets.length;
-        final checkInTime = TimeOfDay(
-          hour: event.reminderHour,
-          minute: event.reminderMinute,
-        ).format(context);
 
         final heroAccent = isSince
             ? DayCountTokens.heroMint
@@ -377,12 +439,18 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
             : chipRawBg;
         final chipFg = DayCountTokens.iconFgForBg(chipRawBg);
 
-        final countNumeral = unit == DisplayUnit.days
-            ? NumberFormat.decimalPattern().format(result.absDays)
-            : formatted.primary;
-        final countUnit = unit == DisplayUnit.days
-            ? (result.absDays == 1 ? 'day' : 'days')
-            : '';
+        final isDayZeroSince =
+            isSince && result.absDays == 0 && unit == DisplayUnit.days;
+        final countNumeral = isDayZeroSince
+            ? 'Today'
+            : unit == DisplayUnit.days
+                ? NumberFormat.decimalPattern().format(result.absDays)
+                : formatted.primary;
+        final countUnit = isDayZeroSince
+            ? ''
+            : unit == DisplayUnit.days
+                ? (result.absDays == 1 ? 'day' : 'days')
+                : '';
 
         final countSize = switch (unit) {
           DisplayUnit.liveHMS => 34.0,
@@ -391,8 +459,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
           DisplayUnit.weeksAndDays => 50.0,
           _ => 72.0,
         };
-
-        final isDayZeroSince = isSince && result.absDays == 0 && unit == DisplayUnit.days;
         final milestoneInfo = _computeNextMilestone(result.absDays);
         final milestoneSpan =
             (milestoneInfo.nextDays - milestoneInfo.prevDays).clamp(1, 999999);
@@ -614,15 +680,28 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            isDayZeroSince
-                                ? 'Started today, keep going · $dateCaption'
-                                : dateCaption,
-                            style: TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                              color: heroSub,
+                          PressableScale(
+                            haptic: true,
+                            onTap: () => _pickStartDate(event, target),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  dateCaption,
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.family,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w400,
+                                    color: heroSub,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Icon(
+                                  LucideIcons.pencil,
+                                  size: 12,
+                                  color: heroSub.withValues(alpha: 0.75),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 18),
@@ -684,6 +763,74 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                     ),
                     const SizedBox(height: 16),
 
+                    // Today's check-in card (Since events only, directly under hero)
+                    if (isSince) ...[
+                      _TodayCheckInCard(
+                        event: event,
+                        today: todayLocal,
+                        checkInByDate: checkInByDate,
+                        todayCheckIn: todayCheckIn,
+                        streak: checkInStreak,
+                        reminderEnabled: reminderEnabledForCheckIn,
+                        reminderTimeLabel: checkInTimeLabel,
+                        onCheckInToday: () async {
+                          HapticFeedback.lightImpact();
+                          final nowMs = DateTime.now().millisecondsSinceEpoch;
+                          await ref.read(databaseProvider).upsertCheckIn(
+                                eventId: event.id,
+                                dateIso: todayLocal.toIsoString(),
+                                createdAtMs: nowMs,
+                                backfilled: false,
+                              );
+                        },
+                        onUndoToday: () async {
+                          HapticFeedback.lightImpact();
+                          await ref.read(databaseProvider).deleteCheckIn(
+                                event.id,
+                                todayLocal.toIsoString(),
+                              );
+                        },
+                        onToggleBackfill: (day) async {
+                          HapticFeedback.lightImpact();
+                          final key = day.toIsoString();
+                          final db = ref.read(databaseProvider);
+                          if (checkInByDate.containsKey(key)) {
+                            await db.deleteCheckIn(event.id, key);
+                            if (context.mounted) {
+                              showRefSnackbar(
+                                context,
+                                'Removed check-in for ${DateFormat('d MMM').format(DateTime(day.year, day.month, day.day))}',
+                              );
+                            }
+                          } else {
+                            await db.upsertCheckIn(
+                              eventId: event.id,
+                              dateIso: key,
+                              createdAtMs: DateTime.now().millisecondsSinceEpoch,
+                              backfilled: true,
+                            );
+                            if (context.mounted) {
+                              showRefSnackbar(
+                                context,
+                                'Checked in for ${DateFormat('d MMM').format(DateTime(day.year, day.month, day.day))}',
+                              );
+                            }
+                          }
+                        },
+                        onToggleReminder: (v) async {
+                          HapticFeedback.selectionClick();
+                          final actions = ref.read(dayCountActionsProvider);
+                          await actions.setSetting(
+                            'checkin_reminder_enabled_${event.id}',
+                            v.toString(),
+                          );
+                        },
+                        onPickTime: () =>
+                            _pickDailyCheckIn(event, checkInTimeOfDay),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
                     // 3. Next milestone card (Since) OR Progress bar card (Until)
                     if (isSince)
                       RefCard(
@@ -706,35 +853,41 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               ],
                             ),
                             const SizedBox(height: 12),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(3),
-                              child: SizedBox(
-                                height: 6,
-                                width: double.infinity,
-                                child: Stack(
+                            TickProgressBar(
+                              progress: milestoneProgress,
+                              tickCount: 28,
+                              height: 14,
+                              filledColor: DayCountTokens.heroMint,
+                              emptyColor: trackColor,
+                            ),
+                            const SizedBox(height: 14),
+                            ShaderMask(
+                              shaderCallback: (bounds) => const LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: [
+                                  Colors.white,
+                                  Colors.white,
+                                  Colors.transparent,
+                                ],
+                                stops: [0.0, 0.88, 1.0],
+                              ).createShader(bounds),
+                              blendMode: BlendMode.dstIn,
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
                                   children: [
-                                    Container(color: trackColor),
-                                    FractionallySizedBox(
-                                      widthFactor: milestoneProgress,
-                                      child: Container(
-                                        color: DayCountTokens.heroMint,
+                                    for (final m in _kMilestoneLadder.take(5)) ...[
+                                      _MilestoneBadge(
+                                        label: _shortBadgeLabel(m),
+                                        earned: result.absDays >= m,
                                       ),
-                                    ),
+                                      const SizedBox(width: 6),
+                                    ],
+                                    const SizedBox(width: 16),
                                   ],
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 14),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final m in _kMilestoneLadder)
-                                  _MilestoneBadge(
-                                    label: _shortBadgeLabel(m),
-                                    earned: result.absDays >= m,
-                                  ),
-                              ],
                             ),
                           ],
                         ),
@@ -907,13 +1060,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               ),
                             ),
                             Container(height: 1, color: divColor),
-                            _GroupedRow(
-                              icon: LucideIcons.clock,
-                              label: 'Daily check-in',
-                              value: remindersEnabled ? checkInTime : 'Off',
-                              onTap: () => _pickDailyCheckIn(event),
-                            ),
-                            Container(height: 1, color: divColor),
                           ] else ...[
                             _GroupedRow(
                               icon: LucideIcons.repeat,
@@ -940,7 +1086,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                           ],
                           _GroupedRow(
                             icon: LucideIcons.layoutGrid,
-                            label: 'Show on widget',
+                            label: 'Add to home screen',
                             value: '',
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
@@ -1016,6 +1162,303 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
           ),
         );
       },
+    );
+  }
+}
+
+class _TodayCheckInCard extends StatelessWidget {
+  const _TodayCheckInCard({
+    required this.event,
+    required this.today,
+    required this.checkInByDate,
+    required this.todayCheckIn,
+    required this.streak,
+    required this.reminderEnabled,
+    required this.reminderTimeLabel,
+    required this.onCheckInToday,
+    required this.onUndoToday,
+    required this.onToggleBackfill,
+    required this.onToggleReminder,
+    required this.onPickTime,
+  });
+
+  final DayEvent event;
+  final LocalDate today;
+  final Map<String, CheckIn> checkInByDate;
+  final CheckIn? todayCheckIn;
+  final int streak;
+  final bool reminderEnabled;
+  final String reminderTimeLabel;
+  final VoidCallback onCheckInToday;
+  final VoidCallback onUndoToday;
+  final ValueChanged<LocalDate> onToggleBackfill;
+  final ValueChanged<bool> onToggleReminder;
+  final VoidCallback onPickTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final dc = context.dc;
+    final todayDt = DateTime(today.year, today.month, today.day);
+    final monday = today.addDays(-(todayDt.weekday - 1));
+    final weekDays = List.generate(7, (i) => monday.addDays(i));
+    const dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final divColor =
+        dc.isDark ? const Color(0xFF2A2A2D) : const Color(0xFFEEEDF1);
+    final missedFill =
+        dc.isDark ? const Color(0xFF2A2A2D) : const Color(0xFFEEEDF1);
+
+    final checkedInAtLabel = todayCheckIn == null
+        ? ''
+        : DateFormat('h:mm a').format(
+            DateTime.fromMillisecondsSinceEpoch(todayCheckIn!.createdAt),
+          );
+
+    return RefCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                "Today's check-in",
+                style: TextStyle(
+                  fontFamily: AppTypography.family,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: dc.ink,
+                ),
+              ),
+              const Spacer(),
+              if (streak > 0)
+                Text(
+                  '$streak-day streak',
+                  style: AppTypography.caption(dc.textSecondary),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // 7-day Mon-Sun week strip
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < 7; i++)
+                Builder(
+                  builder: (_) {
+                    final d = weekDays[i];
+                    final isToday = d == today;
+                    final isFuture = d > today;
+                    final checked = checkInByDate.containsKey(d.toIsoString());
+                    final daysAgo = d.daysUntil(today);
+                    final canBackfill =
+                        !isToday && !isFuture && daysAgo >= 1 && daysAgo <= 7;
+
+                    return Column(
+                      children: [
+                        Text(
+                          dayLetters[i],
+                          style: TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: dc.textTertiary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        GestureDetector(
+                          onTap: canBackfill ? () => onToggleBackfill(d) : null,
+                          child: AnimatedScale(
+                            scale: checked ? 1.0 : 0.96,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutBack,
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: checked
+                                    ? dc.black
+                                    : (isToday || isFuture)
+                                        ? Colors.transparent
+                                        : missedFill,
+                                border: checked
+                                    ? null
+                                    : isToday
+                                        ? Border.all(
+                                            color: dc.black,
+                                            width: 1.5,
+                                          )
+                                        : isFuture
+                                            ? Border.all(
+                                                color: dc.ink.withValues(
+                                                  alpha: 0.10,
+                                                ),
+                                                width: 1,
+                                              )
+                                            : null,
+                              ),
+                              child: checked
+                                  ? Icon(
+                                      LucideIcons.check,
+                                      size: 16,
+                                      color: dc.onBlack,
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Primary Check-in pill OR Checked-in mint success row
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: todayCheckIn == null
+                ? PressableScale(
+                    key: const ValueKey('btn-checkin'),
+                    haptic: true,
+                    onTap: onCheckInToday,
+                    child: Container(
+                      height: 52,
+                      width: double.infinity,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: dc.black,
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            LucideIcons.check,
+                            size: 18,
+                            color: dc.onBlack,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Check in for today',
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: dc.onBlack,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : Container(
+                    key: const ValueKey('row-checkedin'),
+                    height: 52,
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: DayCountTokens.heroMint,
+                      borderRadius: BorderRadius.circular(26),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.check,
+                          size: 18,
+                          color: DayCountTokens.heroInk,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Checked in at $checkedInAtLabel',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: DayCountTokens.heroInk,
+                            ),
+                          ),
+                        ),
+                        PressableScale(
+                          haptic: true,
+                          onTap: onUndoToday,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 8,
+                            ),
+                            child: Text(
+                              'Undo',
+                              style: TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: DayCountTokens.heroInk,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+
+          const SizedBox(height: 14),
+          Container(height: 1, color: divColor),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Icon(LucideIcons.bell, size: 17, color: dc.ink),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Remind me daily',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleRow(dc.ink).copyWith(fontSize: 14),
+                  ),
+                ),
+                PressableScale(
+                  haptic: true,
+                  onTap: onPickTime,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: dc.cardMuted,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      reminderTimeLabel,
+                      style: TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: dc.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                RefToggle(
+                  value: reminderEnabled,
+                  onChanged: onToggleReminder,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

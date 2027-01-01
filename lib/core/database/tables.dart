@@ -68,6 +68,18 @@ class ResetLogs extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+class CheckIns extends Table {
+  TextColumn get eventId =>
+      text().references(DayEvents, #id, onDelete: KeyAction.cascade)();
+  // Floating local calendar date stored as 'YYYY-MM-DD'.
+  TextColumn get date => text()();
+  IntColumn get createdAt => integer()();
+  BoolColumn get backfilled => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {eventId, date};
+}
+
 class Settings extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();

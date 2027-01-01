@@ -2389,6 +2389,324 @@ class ResetLogsCompanion extends UpdateCompanion<ResetLog> {
   }
 }
 
+class $CheckInsTable extends CheckIns with TableInfo<$CheckInsTable, CheckIn> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CheckInsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES day_events (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _backfilledMeta = const VerificationMeta(
+    'backfilled',
+  );
+  @override
+  late final GeneratedColumn<bool> backfilled = GeneratedColumn<bool>(
+    'backfilled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("backfilled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [eventId, date, createdAt, backfilled];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'check_ins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CheckIn> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventIdMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('backfilled')) {
+      context.handle(
+        _backfilledMeta,
+        backfilled.isAcceptableOrUnknown(data['backfilled']!, _backfilledMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {eventId, date};
+  @override
+  CheckIn map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CheckIn(
+      eventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      backfilled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}backfilled'],
+      )!,
+    );
+  }
+
+  @override
+  $CheckInsTable createAlias(String alias) {
+    return $CheckInsTable(attachedDatabase, alias);
+  }
+}
+
+class CheckIn extends DataClass implements Insertable<CheckIn> {
+  final String eventId;
+  final String date;
+  final int createdAt;
+  final bool backfilled;
+  const CheckIn({
+    required this.eventId,
+    required this.date,
+    required this.createdAt,
+    required this.backfilled,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['event_id'] = Variable<String>(eventId);
+    map['date'] = Variable<String>(date);
+    map['created_at'] = Variable<int>(createdAt);
+    map['backfilled'] = Variable<bool>(backfilled);
+    return map;
+  }
+
+  CheckInsCompanion toCompanion(bool nullToAbsent) {
+    return CheckInsCompanion(
+      eventId: Value(eventId),
+      date: Value(date),
+      createdAt: Value(createdAt),
+      backfilled: Value(backfilled),
+    );
+  }
+
+  factory CheckIn.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CheckIn(
+      eventId: serializer.fromJson<String>(json['eventId']),
+      date: serializer.fromJson<String>(json['date']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      backfilled: serializer.fromJson<bool>(json['backfilled']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'eventId': serializer.toJson<String>(eventId),
+      'date': serializer.toJson<String>(date),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'backfilled': serializer.toJson<bool>(backfilled),
+    };
+  }
+
+  CheckIn copyWith({
+    String? eventId,
+    String? date,
+    int? createdAt,
+    bool? backfilled,
+  }) => CheckIn(
+    eventId: eventId ?? this.eventId,
+    date: date ?? this.date,
+    createdAt: createdAt ?? this.createdAt,
+    backfilled: backfilled ?? this.backfilled,
+  );
+  CheckIn copyWithCompanion(CheckInsCompanion data) {
+    return CheckIn(
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
+      date: data.date.present ? data.date.value : this.date,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      backfilled: data.backfilled.present
+          ? data.backfilled.value
+          : this.backfilled,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CheckIn(')
+          ..write('eventId: $eventId, ')
+          ..write('date: $date, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('backfilled: $backfilled')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(eventId, date, createdAt, backfilled);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CheckIn &&
+          other.eventId == this.eventId &&
+          other.date == this.date &&
+          other.createdAt == this.createdAt &&
+          other.backfilled == this.backfilled);
+}
+
+class CheckInsCompanion extends UpdateCompanion<CheckIn> {
+  final Value<String> eventId;
+  final Value<String> date;
+  final Value<int> createdAt;
+  final Value<bool> backfilled;
+  final Value<int> rowid;
+  const CheckInsCompanion({
+    this.eventId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.backfilled = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CheckInsCompanion.insert({
+    required String eventId,
+    required String date,
+    required int createdAt,
+    this.backfilled = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : eventId = Value(eventId),
+       date = Value(date),
+       createdAt = Value(createdAt);
+  static Insertable<CheckIn> custom({
+    Expression<String>? eventId,
+    Expression<String>? date,
+    Expression<int>? createdAt,
+    Expression<bool>? backfilled,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (eventId != null) 'event_id': eventId,
+      if (date != null) 'date': date,
+      if (createdAt != null) 'created_at': createdAt,
+      if (backfilled != null) 'backfilled': backfilled,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CheckInsCompanion copyWith({
+    Value<String>? eventId,
+    Value<String>? date,
+    Value<int>? createdAt,
+    Value<bool>? backfilled,
+    Value<int>? rowid,
+  }) {
+    return CheckInsCompanion(
+      eventId: eventId ?? this.eventId,
+      date: date ?? this.date,
+      createdAt: createdAt ?? this.createdAt,
+      backfilled: backfilled ?? this.backfilled,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (backfilled.present) {
+      map['backfilled'] = Variable<bool>(backfilled.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CheckInsCompanion(')
+          ..write('eventId: $eventId, ')
+          ..write('date: $date, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('backfilled: $backfilled, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2602,6 +2920,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $DayEventsTable dayEvents = $DayEventsTable(this);
   late final $ResetLogsTable resetLogs = $ResetLogsTable(this);
+  late final $CheckInsTable checkIns = $CheckInsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2611,6 +2930,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     eventCategories,
     dayEvents,
     resetLogs,
+    checkIns,
     settings,
   ];
   @override
@@ -2621,6 +2941,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('reset_logs', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'day_events',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('check_ins', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3038,6 +3365,25 @@ final class $$DayEventsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$CheckInsTable, List<CheckIn>> _checkInsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.checkIns,
+    aliasName: 'day_events__id__check_ins__event_id',
+  );
+
+  $$CheckInsTableProcessedTableManager get checkInsRefs {
+    final manager = $$CheckInsTableTableManager(
+      $_db,
+      $_db.checkIns,
+    ).filter((f) => f.eventId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_checkInsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$DayEventsTableFilterComposer
@@ -3233,6 +3579,31 @@ class $$DayEventsTableFilterComposer
           }) => $$ResetLogsTableFilterComposer(
             $db: $db,
             $table: $db.resetLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> checkInsRefs(
+    Expression<bool> Function($$CheckInsTableFilterComposer f) f,
+  ) {
+    final $$CheckInsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.checkIns,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CheckInsTableFilterComposer(
+            $db: $db,
+            $table: $db.checkIns,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3590,6 +3961,31 @@ class $$DayEventsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> checkInsRefs<T extends Object>(
+    Expression<T> Function($$CheckInsTableAnnotationComposer a) f,
+  ) {
+    final $$CheckInsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.checkIns,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CheckInsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.checkIns,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$DayEventsTableTableManager
@@ -3605,7 +4001,11 @@ class $$DayEventsTableTableManager
           $$DayEventsTableUpdateCompanionBuilder,
           (DayEvent, $$DayEventsTableReferences),
           DayEvent,
-          PrefetchHooks Function({bool categoryId, bool resetLogsRefs})
+          PrefetchHooks Function({
+            bool categoryId,
+            bool resetLogsRefs,
+            bool checkInsRefs,
+          })
         > {
   $$DayEventsTableTableManager(_$AppDatabase db, $DayEventsTable table)
     : super(
@@ -3754,66 +4154,94 @@ class $$DayEventsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({categoryId = false, resetLogsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (resetLogsRefs) db.resetLogs],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (categoryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.categoryId,
-                        referencedTable: $$DayEventsTableReferences
-                            ._categoryIdTable(db),
-                        referencedColumn: $$DayEventsTableReferences
-                            ._categoryIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                categoryId = false,
+                resetLogsRefs = false,
+                checkInsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (resetLogsRefs) db.resetLogs,
+                    if (checkInsRefs) db.checkIns,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable: $$DayEventsTableReferences
+                                ._categoryIdTable(db),
+                            referencedColumn: $$DayEventsTableReferences
+                                ._categoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (resetLogsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DayEvent,
+                          $DayEventsTable,
+                          ResetLog,
+                          $ResetLogsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DayEventsTableReferences
+                              ._resetLogsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DayEventsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).resetLogsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'event_id',
+                          typedResults: items,
+                        ),
+                      if (checkInsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DayEvent,
+                          $DayEventsTable,
+                          CheckIn,
+                          $CheckInsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DayEventsTableReferences
+                              ._checkInsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DayEventsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).checkInsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'event_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (resetLogsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      DayEvent,
-                      $DayEventsTable,
-                      ResetLog,
-                      $ResetLogsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$DayEventsTableReferences
-                          ._resetLogsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$DayEventsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).resetLogsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'event_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -3830,7 +4258,11 @@ typedef $$DayEventsTableProcessedTableManager =
       $$DayEventsTableUpdateCompanionBuilder,
       (DayEvent, $$DayEventsTableReferences),
       DayEvent,
-      PrefetchHooks Function({bool categoryId, bool resetLogsRefs})
+      PrefetchHooks Function({
+        bool categoryId,
+        bool resetLogsRefs,
+        bool checkInsRefs,
+      })
     >;
 typedef $$ResetLogsTableCreateCompanionBuilder = ResetLogsCompanion Function({
   required String id,
@@ -4168,6 +4600,302 @@ typedef $$ResetLogsTableProcessedTableManager =
       ResetLog,
       PrefetchHooks Function({bool eventId})
     >;
+typedef $$CheckInsTableCreateCompanionBuilder = CheckInsCompanion Function({
+  required String eventId,
+  required String date,
+  required int createdAt,
+  Value<bool> backfilled,
+  Value<int> rowid,
+});
+typedef $$CheckInsTableUpdateCompanionBuilder = CheckInsCompanion Function({
+  Value<String> eventId,
+  Value<String> date,
+  Value<int> createdAt,
+  Value<bool> backfilled,
+  Value<int> rowid,
+});
+
+final class $$CheckInsTableReferences
+    extends BaseReferences<_$AppDatabase, $CheckInsTable, CheckIn> {
+  $$CheckInsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $DayEventsTable _eventIdTable(_$AppDatabase db) =>
+      db.dayEvents.createAlias('check_ins__event_id__day_events__id');
+
+  $$DayEventsTableProcessedTableManager get eventId {
+    final $_column = $_itemColumn<String>('event_id')!;
+
+    final manager = $$DayEventsTableTableManager(
+      $_db,
+      $_db.dayEvents,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_eventIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CheckInsTableFilterComposer
+    extends Composer<_$AppDatabase, $CheckInsTable> {
+  $$CheckInsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get backfilled => $composableBuilder(
+    column: $table.backfilled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DayEventsTableFilterComposer get eventId {
+    final $$DayEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.dayEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DayEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.dayEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CheckInsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CheckInsTable> {
+  $$CheckInsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get backfilled => $composableBuilder(
+    column: $table.backfilled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DayEventsTableOrderingComposer get eventId {
+    final $$DayEventsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.dayEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DayEventsTableOrderingComposer(
+            $db: $db,
+            $table: $db.dayEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CheckInsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CheckInsTable> {
+  $$CheckInsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get backfilled => $composableBuilder(
+    column: $table.backfilled,
+    builder: (column) => column,
+  );
+
+  $$DayEventsTableAnnotationComposer get eventId {
+    final $$DayEventsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.dayEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DayEventsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.dayEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CheckInsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CheckInsTable,
+          CheckIn,
+          $$CheckInsTableFilterComposer,
+          $$CheckInsTableOrderingComposer,
+          $$CheckInsTableAnnotationComposer,
+          $$CheckInsTableCreateCompanionBuilder,
+          $$CheckInsTableUpdateCompanionBuilder,
+          (CheckIn, $$CheckInsTableReferences),
+          CheckIn,
+          PrefetchHooks Function({bool eventId})
+        > {
+  $$CheckInsTableTableManager(_$AppDatabase db, $CheckInsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CheckInsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CheckInsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CheckInsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> eventId = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<bool> backfilled = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CheckInsCompanion(
+                eventId: eventId,
+                date: date,
+                createdAt: createdAt,
+                backfilled: backfilled,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String eventId,
+                required String date,
+                required int createdAt,
+                Value<bool> backfilled = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CheckInsCompanion.insert(
+                eventId: eventId,
+                date: date,
+                createdAt: createdAt,
+                backfilled: backfilled,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CheckInsTable, CheckIn>(table),
+                  $$CheckInsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({eventId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (eventId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.eventId,
+                        referencedTable: $$CheckInsTableReferences
+                            ._eventIdTable(db),
+                        referencedColumn: $$CheckInsTableReferences
+                            ._eventIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CheckInsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CheckInsTable,
+      CheckIn,
+      $$CheckInsTableFilterComposer,
+      $$CheckInsTableOrderingComposer,
+      $$CheckInsTableAnnotationComposer,
+      $$CheckInsTableCreateCompanionBuilder,
+      $$CheckInsTableUpdateCompanionBuilder,
+      (CheckIn, $$CheckInsTableReferences),
+      CheckIn,
+      PrefetchHooks Function({bool eventId})
+    >;
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   required String key,
   required String value,
@@ -4312,6 +5040,8 @@ class $AppDatabaseManager {
       $$DayEventsTableTableManager(_db, _db.dayEvents);
   $$ResetLogsTableTableManager get resetLogs =>
       $$ResetLogsTableTableManager(_db, _db.resetLogs);
+  $$CheckInsTableTableManager get checkIns =>
+      $$CheckInsTableTableManager(_db, _db.checkIns);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
 }

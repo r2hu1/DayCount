@@ -58,6 +58,11 @@ final resetLogsForEventProvider =
   return ref.watch(databaseProvider).watchResetLogsForEvent(eventId);
 });
 
+final checkInsForEventProvider =
+    StreamProvider.family<List<CheckIn>, String>((ref, eventId) {
+  return ref.watch(databaseProvider).watchCheckInsForEvent(eventId);
+});
+
 AppSettings _decodeSettings(Map<String, String> m) {
   T enumOr<T extends Enum>(List<T> values, String? raw, T fallback) {
     if (raw == null) return fallback;
