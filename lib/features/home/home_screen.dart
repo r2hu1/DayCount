@@ -15,7 +15,6 @@ import '../../core/models/presets.dart';
 import '../event_detail/event_detail_screen.dart';
 import '../event_editor/add_edit_event_sheet.dart';
 import '../settings/settings_screen.dart';
-import '../widget_gallery/widget_gallery_screen.dart';
 import 'event_card.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -103,8 +102,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Future<void> _showSortSheet(EventSortOrder current) async {
+  Future<void> _showViewSheet() async {
     final actions = ref.read(dayCountActionsProvider);
+    final settings = ref.read(appSettingsProvider);
     final dc = context.dc;
     await showModalBottomSheet(
       context: context,
@@ -126,8 +126,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Text('Sort dates', style: AppTypography.titleBar(dc.ink)),
+              Text('View & sort', style: AppTypography.titleBar(dc.ink)),
               const SizedBox(height: AppSpacing.md),
+              PillSegmentedFilter(
+                labels: const ['Grid', 'List'],
+                selectedIndex: settings.isGridLayout ? 0 : 1,
+                onSelected: (i) {
+                  actions.setSetting('isGridLayout', (i == 0).toString());
+                  Navigator.of(ctx).pop();
+                },
+              ),
+              const SizedBox(height: AppSpacing.lg),
               for (final order in EventSortOrder.values) ...[
                 PressableScale(
                   haptic: true,
@@ -145,8 +154,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             style: AppTypography.titleRow(dc.ink),
                           ),
                         ),
-                        if (order == current)
-                          Icon(LucideIcons.check, size: 20, color: dc.ink),
+                        if (order == settings.sortOrder)
+                          Icon(LucideIcons.check, size: 18, color: dc.ink),
                       ],
                     ),
                   ),
@@ -163,6 +172,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _showActionSheet(DayEvent event) async {
     final actions = ref.read(dayCountActionsProvider);
     final dc = context.dc;
+    final iconBg = DayCountTokens.iconBgForKey(event.colorKey);
+    final iconFg = DayCountTokens.iconFgForBg(iconBg);
     await showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
@@ -190,16 +201,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     height: 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: dc.cardMuted,
+                      color: iconBg,
                       shape: BoxShape.circle,
                     ),
-                    child: AppIcon(event.icon, size: 18, color: dc.ink),
+                    child: AppIcon(event.icon, size: 18, color: iconFg),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
                       event.title,
-                      style: AppTypography.titleCard(dc.ink),
+                      style: AppTypography.titleHero(dc.ink),
                     ),
                   ),
                 ],
@@ -247,8 +258,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 label: 'Delete',
                 destructive: true,
                 onTap: () async {
-                  final navigator = Navigator.of(ctx);
-                  navigator.pop();
+                  Navigator.of(ctx).pop();
                   await actions.softDeleteEvent(event.id);
                   if (!mounted) return;
                   showRefSnackbar(
@@ -280,6 +290,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .toSet();
     final visibleCategories =
         categories.where((c) => usedCategoryIds.contains(c.id)).toList();
+
     final upcomingCount =
         activeAll.where((e) => e.mode == EventMode.until).length;
     final sinceCount = activeAll.where((e) => e.mode == EventMode.since).length;
@@ -299,7 +310,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final items =
         _filterAndSort(allEvents, settings.sortOrder, visibleCategories);
-    // Hero event: first pinned, or nearest upcoming Until event
     DayEvent? hero;
     if (items.isNotEmpty) {
       hero = items.firstWhere(
@@ -310,8 +320,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       );
     }
-    final rest =
-        hero == null ? const <DayEvent>[] : items.where((e) => e.id != hero!.id).toList();
+    final rest = hero == null
+        ? const <DayEvent>[]
+        : items.where((e) => e.id != hero!.id).toList();
 
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final gridCols = textScale >= 1.6 ? 1 : 2;
@@ -319,76 +330,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // Reference top row: user/settings left, plus right (no AppBar, no FAB!)
+          // §2 Header: 56dp tall, +8dp top padding, settings left, ONLY search + add right.
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsetsDirectional.fromSTEB(
                 AppSpacing.md,
                 MediaQuery.paddingOf(context).top + AppSpacing.sm,
                 AppSpacing.md,
-                AppSpacing.sm,
+                0,
               ),
-              child: Row(
-                children: [
-                  CircleIconButton(
-                    icon: LucideIcons.settings,
-                    tooltip: 'Settings',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                    ),
-                  ),
-                  const Spacer(),
-                  CircleIconButton(
-                    icon: _searchOpen ? LucideIcons.x : LucideIcons.search,
-                    tooltip: 'Search',
-                    onTap: () {
-                      setState(() {
-                        _searchOpen = !_searchOpen;
-                        if (!_searchOpen) {
-                          _searchController.clear();
-                          _query = '';
-                        }
-                      });
-                    },
-                  ),
-                  CircleIconButton(
-                    icon: LucideIcons.layoutGrid,
-                    tooltip: 'Widgets',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const WidgetGalleryScreen(),
+              child: SizedBox(
+                height: 56,
+                child: Row(
+                  children: [
+                    CircleIconButton(
+                      icon: LucideIcons.settings,
+                      tooltip: 'Settings',
+                      size: 44,
+                      iconSize: 22,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsScreen(),
+                        ),
                       ),
                     ),
-                  ),
-                  CircleIconButton(
-                    icon: LucideIcons.slidersHorizontal,
-                    tooltip: 'Sort',
-                    onTap: () => _showSortSheet(settings.sortOrder),
-                  ),
-                  CircleIconButton(
-                    icon: LucideIcons.plus,
-                    tooltip: 'New date',
-                    onTap: () => AddEditEventSheet.show(context),
-                  ),
-                ],
+                    const Spacer(),
+                    CircleIconButton(
+                      icon: _searchOpen ? LucideIcons.x : LucideIcons.search,
+                      tooltip: 'Search',
+                      size: 44,
+                      iconSize: 22,
+                      onTap: () {
+                        setState(() {
+                          _searchOpen = !_searchOpen;
+                          if (!_searchOpen) {
+                            _searchController.clear();
+                            _query = '';
+                          }
+                        });
+                      },
+                    ),
+                    CircleIconButton(
+                      icon: LucideIcons.plus,
+                      tooltip: 'New date',
+                      size: 44,
+                      iconSize: 22,
+                      onTap: () => AddEditEventSheet.show(context),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
 
-          // Title & subtitle
+          // §3 Title block: 34sp w600 -0.8, subtitle 14sp w400 4dp below, 20dp gap to filters.
           SliverToBoxAdapter(
             child: Padding(
               padding: AppSpacing.screenHorizontal,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('DayCount', style: AppTypography.titleScreen(dc.ink)),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    '$upcomingCount upcoming · $sinceCount since',
-                    style: AppTypography.subtitle(dc.textSecondary),
-                  ),
-                ],
+              child: GestureDetector(
+                onLongPress: _showViewSheet,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('DayCount', style: AppTypography.titleScreen(dc.ink)),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '$upcomingCount upcoming · $sinceCount since',
+                      style: AppTypography.subtitle(dc.textSecondary),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -403,32 +414,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   0,
                 ),
                 child: Container(
+                  height: 44,
                   padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
+                    horizontal: AppSpacing.md,
                   ),
                   decoration: BoxDecoration(
                     color: dc.card,
-                    borderRadius: AppRadii.pillRadius,
+                    borderRadius: AppRadii.searchRadius,
                   ),
-                  child: TextField(
-                    controller: _searchController,
-                    autofocus: true,
-                    style: AppTypography.body(dc.ink),
-                    decoration: const InputDecoration(
-                      hintText: 'Search dates, notes, categories',
-                    ),
-                    onChanged: (v) => setState(() => _query = v),
+                  child: Row(
+                    children: [
+                      Icon(LucideIcons.search, size: 18, color: dc.textSecondary),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          autofocus: true,
+                          style: AppTypography.body(dc.ink),
+                          decoration: const InputDecoration(
+                            hintText: 'Search dates, notes, categories',
+                            isDense: true,
+                          ),
+                          onChanged: (v) => setState(() => _query = v),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
 
-          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.screen)),
 
-          // Text tabs (no underline, no chips)
+          // §4 Segmented filter pills
           SliverToBoxAdapter(
-            child: RefTextTabs(
+            child: FilterPillRow(
               labels: tabLabels,
               selectedIndex: safeTabIndex,
               onSelected: (i) => setState(() => _selectedTabIndex = i),
@@ -497,7 +517,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     crossAxisCount: gridCols,
                     mainAxisSpacing: AppSpacing.md,
                     crossAxisSpacing: AppSpacing.md,
-                    childAspectRatio: 0.95,
+                    childAspectRatio: 1.0,
                   ),
                   itemCount: rest.length,
                   itemBuilder: (_, idx) {
@@ -597,15 +617,15 @@ class _HomeEmptyState extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text('0', style: AppTypography.displayM(dc.ink)),
+                  Text('0', style: AppTypography.heroCount(dc.ink)),
                   const SizedBox(width: AppSpacing.sm),
-                  Text('days', style: AppTypography.unitLarge(dc.textTertiary)),
+                  Text('days', style: AppTypography.unitHero(dc.textTertiary)),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
                 'Nothing to count yet',
-                style: AppTypography.titleCard(dc.ink),
+                style: AppTypography.titleHero(dc.ink),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -631,8 +651,13 @@ class _HomeEmptyState extends StatelessWidget {
                 child: Column(
                   children: [
                     PastelAvatar(
-                      color: dc.avatarForIndex(i),
-                      child: AppIcon(presets[i].icon, size: 22, color: dc.ink),
+                      color: DayCountTokens.iconSwatches[
+                          (i + 1) % DayCountTokens.iconSwatches.length].color,
+                      child: AppIcon(
+                        presets[i].icon,
+                        size: 22,
+                        color: DayCountTokens.heroInk,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(

@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
-import '../../core/design_system/daycount_theme.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/app_settings.dart';
@@ -38,6 +37,7 @@ class EventCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dc = context.dc;
     final now = nowOverride ?? DateTime.now();
+    final today = LocalDate.fromDateTime(now);
     final target = LocalDate.parse(event.targetDate);
     final start =
         event.startDate != null ? LocalDate.parse(event.startDate!) : null;
@@ -78,94 +78,124 @@ class EventCard extends StatelessWidget {
     );
 
     final countStr = '${result.absDays}';
-    final unitStr = result.effectiveMode == EventMode.until
+    final unitHeroStr = result.effectiveMode == EventMode.until
         ? (result.absDays == 1 ? 'day' : 'days')
         : (result.absDays == 1 ? 'day since' : 'days since');
+    final unitGridStr =
+        result.effectiveMode == EventMode.until ? 'days' : 'since';
 
-    final progress = result.progress ??
-        (result.effectiveMode == EventMode.until ? 0.0 : 0.0);
+    final iconBg = DayCountTokens.iconBgForKey(event.colorKey);
+    final iconFg = DayCountTokens.iconFgForBg(iconBg);
 
     final semanticsLabel = isToday
         ? '${event.title}, Today, $dateFull.'
-        : '${event.title}, $countStr $unitStr, $dateFull.';
+        : '${event.title}, $countStr $unitHeroStr, $dateFull.';
 
-    // Home Hero Card (ONLY gradient allowed in app: pastel mesh!)
+    // 5. Hero card (ALWAYS light pastel blobs on white, dark text, ~220dp tall)
     if (isHero) {
+      String? progressLabel;
+      if (result.effectiveMode == EventMode.until && start != null) {
+        final total = start.daysUntil(result.resolvedDate);
+        final elapsed = start.daysUntil(today).clamp(0, total);
+        if (total > 0) progressLabel = '$elapsed of $total days';
+      } else if (result.effectiveMode == EventMode.since &&
+          event.usualGapDays != null &&
+          event.usualGapDays! > 0) {
+        progressLabel = '${result.absDays} of ${event.usualGapDays} days';
+      }
+
       return Semantics(
         button: true,
         label: semanticsLabel,
         excludeSemantics: true,
         child: HeroMeshContainer(
+          padding: const EdgeInsets.all(AppSpacing.screen),
           onTap: onTap,
           onLongPress: onLongPress,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: dc.card,
-                      shape: BoxShape.circle,
+          child: SizedBox(
+            height: 180, // + 40dp padding = ~220dp total height
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: iconBg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: AppIcon(event.icon, size: 18, color: iconFg),
                     ),
-                    child: AppIcon(event.icon, size: 20, color: dc.ink),
-                  ),
-                  const Spacer(),
-                  Text(
-                    isToday ? 'Today' : 'by $dateFull',
-                    style: AppTypography.caption(dc.heroUnitText),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                event.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleCard(dc.ink),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    isToday ? 'Today' : countStr,
-                    style: AppTypography.displayM(
-                      dc.ink,
-                      sizeOverride: isToday ? 44 : 56,
-                    ),
-                  ),
-                  if (!isToday) ...[
-                    const SizedBox(width: AppSpacing.sm),
+                    const Spacer(),
                     Text(
-                      unitStr,
-                      style: AppTypography.unitLarge(dc.heroUnitText),
+                      isToday ? 'Today' : 'by $dateFull',
+                      style: AppTypography.caption(DayCountTokens.heroSecondary),
                     ),
                   ],
-                  const Spacer(),
-                  Text(
-                    result.effectiveMode == EventMode.until
-                        ? 'left'
-                        : 'elapsed',
-                    style: AppTypography.caption(dc.heroUnitText),
-                  ),
-                ],
-              ),
-              if (result.progress != null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                TickProgressBar(progress: progress),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  event.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleHero(DayCountTokens.heroInk),
+                ),
+                const Spacer(),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      isToday ? 'Today' : countStr,
+                      style: AppTypography.heroCount(
+                        DayCountTokens.heroInk,
+                        sizeOverride: isToday ? 46 : 64,
+                      ),
+                    ),
+                    if (!isToday) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        unitHeroStr,
+                        style: AppTypography.unitHero(
+                          DayCountTokens.heroSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const Spacer(),
+                Row(
+                  children: [
+                    TickProgressBar(
+                      progress: result.progress ?? 0.0,
+                      tickCount: 24,
+                      height: 14,
+                    ),
+                    const Spacer(),
+                    if (progressLabel != null)
+                      Flexible(
+                        child: Text(
+                          progressLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.caption(
+                            DayCountTokens.heroSecondary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ],
-            ],
+            ),
           ),
         ),
       );
     }
 
-    // Achieved / Today / Milestone black card (§6.1 "Holiday" card)
+    // 6. Achieved / Today / Milestone black card (white in dark mode)
     if (isAchieved && isCompactGrid) {
       return Semantics(
         button: true,
@@ -173,32 +203,34 @@ class EventCard extends StatelessWidget {
         excludeSemantics: true,
         child: RefCard(
           color: dc.black,
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          radius: AppRadii.cardRadius,
           onTap: onTap,
           onLongPress: onLongPress,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 28,
+                height: 28,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: dc.onBlack,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(LucideIcons.check, size: 18, color: dc.black),
+                child: Icon(LucideIcons.check, size: 15, color: dc.black),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
                 event.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleRow(dc.onBlack),
+                style: AppTypography.titleGrid(dc.onBlack),
               ),
               const Spacer(),
               Text(
-                isToday ? 'Today' : '${result.absDays} days since',
-                style: AppTypography.titleRow(dc.onBlack)
+                isToday ? 'Today' : 'Milestone reached',
+                style: AppTypography.titleGrid(dc.onBlack)
                     .copyWith(fontWeight: FontWeight.w600),
               ),
             ],
@@ -207,41 +239,59 @@ class EventCard extends StatelessWidget {
       );
     }
 
-    // 2-column grid white card (with thin RingProgress top-left)
+    // 6. 2-column grid white card (20dp radius, 16dp pad, 1:1)
     if (isCompactGrid) {
       return Semantics(
         button: true,
         label: semanticsLabel,
         excludeSemantics: true,
         child: RefCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          radius: AppRadii.cardRadius,
           onTap: onTap,
           onLongPress: onLongPress,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RingProgress(progress: progress),
+              if (result.progress != null)
+                RingProgress(
+                  progress: result.progress!,
+                  size: 28,
+                  strokeWidth: 2.5,
+                  trackColor: dc.hairline,
+                  progressColor: dc.ink,
+                )
+              else
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    shape: BoxShape.circle,
+                    border: event.colorKey == 'white'
+                        ? Border.all(color: dc.hairline)
+                        : null,
+                  ),
+                  child: AppIcon(event.icon, size: 16, color: iconFg),
+                ),
               const SizedBox(height: AppSpacing.md),
               Text(
                 event.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleRow(dc.ink),
+                style: AppTypography.titleGrid(dc.ink),
               ),
               const Spacer(),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text(
-                    countStr,
-                    style: AppTypography.numberL(dc.ink),
-                  ),
+                  Text(countStr, style: AppTypography.gridCount(dc.ink)),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
-                      result.effectiveMode == EventMode.until
-                          ? 'd'
-                          : 'since',
+                      unitGridStr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.unitSmall(dc.textTertiary),
@@ -249,7 +299,7 @@ class EventCard extends StatelessWidget {
                   ),
                   Text(
                     dateShort,
-                    style: AppTypography.caption(dc.textSecondary),
+                    style: AppTypography.dateSmall(dc.textSecondary),
                   ),
                 ],
               ),
@@ -259,8 +309,7 @@ class EventCard extends StatelessWidget {
       );
     }
 
-    // White row card (optional list layout)
-    final pastel = paletteForKey(event.colorKey).resolve(dc.isDark);
+    // List row card
     return Semantics(
       button: true,
       label: semanticsLabel,
@@ -270,16 +319,23 @@ class EventCard extends StatelessWidget {
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
+        radius: AppRadii.cardRadius,
         onTap: onTap,
         onLongPress: onLongPress,
         child: Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: pastel, shape: BoxShape.circle),
-              child: AppIcon(event.icon, size: 20, color: dc.ink),
+              decoration: BoxDecoration(
+                color: iconBg,
+                shape: BoxShape.circle,
+                border: event.colorKey == 'white'
+                    ? Border.all(color: dc.hairline)
+                    : null,
+              ),
+              child: AppIcon(event.icon, size: 18, color: iconFg),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -295,7 +351,7 @@ class EventCard extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
                     dateFull,
-                    style: AppTypography.caption(dc.textSecondary),
+                    style: AppTypography.dateSmall(dc.textSecondary),
                   ),
                 ],
               ),
@@ -307,7 +363,7 @@ class EventCard extends StatelessWidget {
               children: [
                 Text(
                   isToday ? 'Today' : countStr,
-                  style: AppTypography.numberM(dc.ink),
+                  style: AppTypography.gridCount(dc.ink, sizeOverride: 28),
                 ),
                 if (!isToday) ...[
                   const SizedBox(width: AppSpacing.xs),
