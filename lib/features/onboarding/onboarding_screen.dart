@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
@@ -66,16 +67,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              // 5 progress dots left + Skip right
+              // Back icon (screens 2–5), 5 progress dots, Skip (screens 1–4)
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.screen,
                   AppSpacing.md,
+                  AppSpacing.sm,
                   AppSpacing.screen,
                   AppSpacing.sm,
                 ),
                 child: Row(
                   children: [
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: _page > 0
+                          ? CircleIconButton(
+                              icon: LucideIcons.chevronLeft,
+                              tooltip: 'Back',
+                              size: 44,
+                              iconSize: 22,
+                              onTap: () => _goTo(_page - 1),
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
                     for (var i = 0; i < 5; i++)
                       Container(
                         width: 6,
@@ -468,18 +483,11 @@ class _Slide5 extends StatelessWidget {
               },
             ),
           ),
-          Center(
-            child: PressableScale(
-              onTap: onSkipForNow,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Text(
-                  'Skip for now',
-                  style: AppTypography.tab(dc.textSecondary),
-                ),
-              ),
-            ),
+          PrimaryPillButton(
+            label: 'Skip for now',
+            onPressed: onSkipForNow,
           ),
+          const SizedBox(height: AppSpacing.md),
           Center(
             child: Text(
               'Free forever · Offline · No account',
