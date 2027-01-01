@@ -366,8 +366,8 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                               children: [
                                 Builder(
                                   builder: (_) {
-                                    final bg = DayCountTokens.iconSwatches[
-                                        (idx + 1) % (DayCountTokens.iconSwatches.length - 1)].color;
+                                    final bg =
+                                        DayCountTokens.iconBgForKey(p.colorKey);
                                     return PastelAvatar(
                                       color: bg,
                                       selected: selected,
