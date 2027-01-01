@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
+import '../../core/design_system/app_icons.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 
@@ -136,9 +137,24 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Spacer(),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: AppIcon(
+                          widget.event.icon,
+                          size: 22,
+                          color: DayCountTokens.heroInk,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
                       Text(
                         formatted.primary,
-                        style: AppTypography.displayL(dc.ink),
+                        style: AppTypography.displayL(DayCountTokens.heroInk),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
