@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/logo.png" alt="DayCount Logo" width="110" height="110" />
+  <img src="screenshots/logo.png" alt="DayCount Logo" width="110" height="110" />
 </p>
 
 <h1 align="center">DayCount</h1>
@@ -19,16 +19,14 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/01_countdowns.png" alt="Home screen countdowns" width="220" /><br /><sub><b>Countdowns</b></sub></td>
-    <td align="center"><img src="docs/screenshots/02_until.png" alt="Days until" width="220" /><br /><sub><b>Days Until</b></sub></td>
-    <td align="center"><img src="docs/screenshots/03_since.png" alt="Days since" width="220" /><br /><sub><b>Days Since</b></sub></td>
-    <td align="center"><img src="docs/screenshots/04_widgets.png" alt="Home screen widgets" width="220" /><br /><sub><b>Home Widgets</b></sub></td>
+    <td align="center"><img src="screenshots/07_home_grid.png" alt="Home grid view" width="220" /><br /><sub><b>Grid View</b></sub></td>
+    <td align="center"><img src="screenshots/10_home_list_view.png" alt="Home list view" width="220" /><br /><sub><b>List View</b></sub></td>
+    <td align="center"><img src="screenshots/11_event_action_sheet.png" alt="Event quick actions sheet" width="220" /><br /><sub><b>Quick Actions</b></sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/05_personalize.png" alt="Personalize cards" width="220" /><br /><sub><b>Personalize</b></sub></td>
-    <td align="center"><img src="docs/screenshots/06_reminders.png" alt="Reminders" width="220" /><br /><sub><b>Reminders</b></sub></td>
-    <td align="center"><img src="docs/screenshots/07_private.png" alt="Private and offline" width="220" /><br /><sub><b>100% Private</b></sub></td>
-    <td align="center"></td>
+    <td align="center"><img src="screenshots/04_onboarding_widgets.png" alt="Home screen widgets" width="220" /><br /><sub><b>Home Widgets</b></sub></td>
+    <td align="center"><img src="screenshots/05_onboarding_presets.png" alt="Preset picker" width="220" /><br /><sub><b>Presets</b></sub></td>
+    <td align="center"><img src="screenshots/01_onboarding_welcome.png" alt="Welcome screen" width="220" /><br /><sub><b>Welcome</b></sub></td>
   </tr>
 </table>
 
