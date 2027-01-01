@@ -726,41 +726,35 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               ],
                             ),
                             const SizedBox(height: 12),
-                            TickProgressBar(
-                              progress: milestoneProgress,
-                              tickCount: 28,
-                              height: 14,
-                              filledColor: DayCountTokens.heroMint,
-                              emptyColor: trackColor,
+                            LayoutBuilder(
+                              builder: (_, constraints) {
+                                final count =
+                                    ((constraints.maxWidth + 3) / 7).floor().clamp(1, 80);
+                                return TickProgressBar(
+                                  progress: milestoneProgress,
+                                  tickCount: count,
+                                  height: 14,
+                                  filledColor: DayCountTokens.heroMint,
+                                  emptyColor: trackColor,
+                                );
+                              },
                             ),
                             const SizedBox(height: 14),
-                            ShaderMask(
-                              shaderCallback: (bounds) => const LinearGradient(
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                                colors: [
-                                  Colors.white,
-                                  Colors.white,
-                                  Colors.transparent,
-                                ],
-                                stops: [0.0, 0.88, 1.0],
-                              ).createShader(bounds),
-                              blendMode: BlendMode.dstIn,
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: [
-                                    for (final m in _kMilestoneLadder.take(5)) ...[
-                                      _MilestoneBadge(
-                                        label: _shortBadgeLabel(m),
-                                        earned: result.absDays >= m,
+                            Row(
+                              children: [
+                                for (var i = 0; i < 5; i++) ...[
+                                  if (i > 0) const SizedBox(width: 6),
+                                  Expanded(
+                                    child: _MilestoneBadge(
+                                      label: _shortBadgeLabel(
+                                        _kMilestoneLadder[i],
                                       ),
-                                      const SizedBox(width: 6),
-                                    ],
-                                    const SizedBox(width: 16),
-                                  ],
-                                ),
-                              ),
+                                      earned:
+                                          result.absDays >= _kMilestoneLadder[i],
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ],
                         ),
@@ -786,12 +780,18 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               ],
                             ),
                             const SizedBox(height: 12),
-                            TickProgressBar(
-                              progress: result.progress!.clamp(0.0, 1.0),
-                              tickCount: 28,
-                              height: 14,
-                              filledColor: DayCountTokens.heroLavender,
-                              emptyColor: trackColor,
+                            LayoutBuilder(
+                              builder: (_, constraints) {
+                                final count =
+                                    ((constraints.maxWidth + 3) / 7).floor().clamp(1, 80);
+                                return TickProgressBar(
+                                  progress: result.progress!.clamp(0.0, 1.0),
+                                  tickCount: count,
+                                  height: 14,
+                                  filledColor: DayCountTokens.heroLavender,
+                                  emptyColor: trackColor,
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -1011,7 +1011,8 @@ class _MilestoneBadge extends StatelessWidget {
         border: earned ? null : Border.all(color: dc.hairline, width: 1),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (earned) ...[
             const Icon(
