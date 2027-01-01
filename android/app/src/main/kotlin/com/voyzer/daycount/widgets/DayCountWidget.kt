@@ -287,8 +287,6 @@ open class DayCountWidget(
         val primaryTextInt = if (isBold) HEX_INK_LIGHT else inkInt
         val secondaryTextInt = if (isBold) 0xFF4A4F52.toInt() else secInt
         val unitTextInt = if (isBold) 0xFF4A4F52.toInt() else fadedInt
-        val tagBgInt = if (isBold) 0x26141316 else if (isDark) 0xFF2A2A2D.toInt() else HEX_CANVAS_LIGHT
-        val tagTextInt = if (isBold) HEX_INK_LIGHT else secInt
         val chipBgInt = if (isBold) 0xBFFFFFFF.toInt() else accentInt
         val chipFgInt = HEX_INK_LIGHT
 
@@ -309,8 +307,6 @@ open class DayCountWidget(
 
         val primaryInk = ColorProvider(Color(primaryTextInt))
         val secondaryInk = ColorProvider(Color(secondaryTextInt))
-        val tagInk = ColorProvider(Color(tagTextInt))
-        val tagBg = ColorProvider(Color(tagBgInt))
 
         val isWide = size.width >= 220.dp && size.height < 210.dp
 
@@ -350,30 +346,11 @@ open class DayCountWidget(
                         modifier = GlanceModifier.defaultWeight(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                provider = ImageProvider(chipBmp),
-                                contentDescription = hero.title,
-                                modifier = GlanceModifier.size(36.dp),
-                            )
-                            Spacer(modifier = GlanceModifier.width(8.dp))
-                            Box(
-                                modifier = GlanceModifier
-                                    .background(tagBg)
-                                    .cornerRadius(10.dp)
-                                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                            ) {
-                                Text(
-                                    text = display.tag,
-                                    style = TextStyle(
-                                        color = tagInk,
-                                        fontFamily = FontFamily.SansSerif,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 11.sp,
-                                    ),
-                                )
-                            }
-                        }
+                        Image(
+                            provider = ImageProvider(chipBmp),
+                            contentDescription = hero.title,
+                            modifier = GlanceModifier.size(36.dp),
+                        )
                         Spacer(modifier = GlanceModifier.height(8.dp))
                         Text(
                             text = hero.title,
@@ -449,33 +426,11 @@ open class DayCountWidget(
                     .clickable(actionStartActivity(openHero))
                     .padding(16.dp),
             ) {
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Image(
-                        provider = ImageProvider(chipBmp),
-                        contentDescription = hero.title,
-                        modifier = GlanceModifier.size(36.dp),
-                    )
-                    Spacer(modifier = GlanceModifier.defaultWeight())
-                    Box(
-                        modifier = GlanceModifier
-                            .background(tagBg)
-                            .cornerRadius(10.dp)
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        Text(
-                            text = display.tag,
-                            style = TextStyle(
-                                color = tagInk,
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 11.sp,
-                            ),
-                        )
-                    }
-                }
+                Image(
+                    provider = ImageProvider(chipBmp),
+                    contentDescription = hero.title,
+                    modifier = GlanceModifier.size(36.dp),
+                )
                 Spacer(modifier = GlanceModifier.height(8.dp))
                 Text(
                     text = hero.title,

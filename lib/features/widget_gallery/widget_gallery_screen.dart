@@ -1208,9 +1208,6 @@ class _WidgetReplica extends StatelessWidget {
     final ink = isBold ? const Color(0xFF141316) : baseInk;
     final sec = isBold ? const Color(0xFF4A4F52) : baseSec;
     final faded = isBold ? const Color(0xFF4A4F52) : baseFaded;
-    final tagBg = isBold
-        ? const Color(0x26141316)
-        : (isDark ? const Color(0xFF2A2A2D) : const Color(0xFFF5F4F7));
     final chipBg = isBold ? Colors.white.withValues(alpha: 0.78) : accentColor;
 
     final decoration = BoxDecoration(
@@ -1242,43 +1239,19 @@ class _WidgetReplica extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: chipBg,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: AppIcon(
-                              display.icon,
-                              size: 18,
-                              color: const Color(0xFF141316),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: tagBg,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              display.tag,
-                              style: TextStyle(
-                                fontFamily: AppTypography.family,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: isBold ? ink : baseSec,
-                              ),
-                            ),
-                          ),
-                        ],
+                      Container(
+                        width: 36,
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: chipBg,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: AppIcon(
+                          display.icon,
+                          size: 18,
+                          color: const Color(0xFF141316),
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -1376,40 +1349,19 @@ class _WidgetReplica extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: chipBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: AppIcon(
-                  display.icon,
-                  size: 18,
-                  color: const Color(0xFF141316),
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: tagBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  display.tag,
-                  style: TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: isBold ? ink : baseSec,
-                  ),
-                ),
-              ),
-            ],
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: chipBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: AppIcon(
+              display.icon,
+              size: 18,
+              color: const Color(0xFF141316),
+            ),
           ),
           const SizedBox(height: 8),
           Text(
