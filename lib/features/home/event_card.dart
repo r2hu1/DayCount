@@ -12,7 +12,49 @@ import '../../core/models/app_settings.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
 
-const _kMilestones = {100, 365, 500, 1000};
+const _kMilestoneLadder = [1, 3, 7, 14, 30, 60, 90, 180, 365];
+
+String _fallbackIconForEvent(DayEvent event) {
+  final raw = event.icon.trim();
+  if (raw.isNotEmpty) return raw;
+  final cat = (event.categoryId ?? '').toLowerCase();
+  final title = event.title.toLowerCase();
+  final text = '$cat $title';
+  if (text.contains('exam') || text.contains('study')) return 'graduation_cap';
+  if (text.contains('trip') || text.contains('flight') || text.contains('travel')) {
+    return 'plane';
+  }
+  if (text.contains('birth')) return 'cake';
+  if (text.contains('anniv') || text.contains('love') || text.contains('wedding')) {
+    return 'heart';
+  }
+  if (text.contains('work') || text.contains('job')) return 'briefcase';
+  if (text.contains('habit') || text.contains('quit')) return 'sprout';
+  if (text.contains('health') || text.contains('gym')) return 'heart_pulse';
+  return 'calendar';
+}
+
+double _sinceMilestoneProgress(int absDays) {
+  var prev = 0;
+  for (final m in _kMilestoneLadder) {
+    if (absDays < m) {
+      final span = (m - prev).clamp(1, 999999);
+      return ((absDays - prev) / span).clamp(0.0, 1.0);
+    }
+    prev = m;
+  }
+  final nextYear = ((absDays ~/ 365) + 1) * 365;
+  final prevYear = (absDays ~/ 365) * 365;
+  final span = (nextYear - prevYear).clamp(1, 999999);
+  return ((absDays - prevYear) / span).clamp(0.0, 1.0);
+}
+
+int _nextMilestoneDays(int absDays) {
+  for (final m in _kMilestoneLadder) {
+    if (absDays < m) return m;
+  }
+  return ((absDays ~/ 365) + 1) * 365;
+}
 
 class EventCard extends StatelessWidget {
   const EventCard({
@@ -23,6 +65,7 @@ class EventCard extends StatelessWidget {
     this.onLongPress,
     this.isHero = false,
     this.isCompactGrid = true,
+    this.isSelected = false,
     this.nowOverride,
     this.appearance,
   });
@@ -33,6 +76,7 @@ class EventCard extends StatelessWidget {
   final VoidCallback? onLongPress;
   final bool isHero;
   final bool isCompactGrid;
+  final bool isSelected;
   final DateTime? nowOverride;
   final CardAppearance? appearance;
 
@@ -60,77 +104,95 @@ class EventCard extends StatelessWidget {
       targetMinutes: event.targetMinutes,
     );
 
+    final isSince = event.mode == EventMode.since;
     final isToday = result.signedDaysDelta == 0;
-    final isMilestone = result.effectiveMode == EventMode.since &&
-        _kMilestones.contains(result.absDays);
-    final isAchieved = isToday || isMilestone;
+    final isPassedUntil = !isSince && result.signedDaysDelta < 0;
+    final isMilestone =
+        isSince && _kMilestoneLadder.contains(result.absDays);
+    final shouldPulse = isToday || isMilestone;
 
-    final dateShort = DateFormat('d MMM').format(
-      DateTime(
-        result.resolvedDate.year,
-        result.resolvedDate.month,
-        result.resolvedDate.day,
-      ),
+    final resolvedDt = DateTime(
+      result.resolvedDate.year,
+      result.resolvedDate.month,
+      result.resolvedDate.day,
     );
-    final dateFull = DateFormat('d MMM y').format(
-      DateTime(
-        result.resolvedDate.year,
-        result.resolvedDate.month,
-        result.resolvedDate.day,
-      ),
-    );
+    final dateShort = DateFormat('d MMM').format(resolvedDt);
+    final dateFull = DateFormat('d MMM y').format(resolvedDt);
 
-    final countStr = '${result.absDays}';
-    final unitHeroStr = result.effectiveMode == EventMode.until
-        ? (result.absDays == 1 ? 'day' : 'days')
-        : (result.absDays == 1 ? 'day since' : 'days since');
-    final unitGridStr =
-        result.effectiveMode == EventMode.until ? 'days' : 'since';
+    final countStr = NumberFormat.decimalPattern().format(result.absDays);
+    final unitWord = result.absDays == 1 ? 'day' : 'days';
+    final unitHeroStr = isSince
+        ? (result.absDays == 1 ? 'day since' : 'days since')
+        : unitWord;
 
-    final iconBg = DayCountTokens.iconBgForKey(event.colorKey);
-    final iconFg = DayCountTokens.iconFgForBg(iconBg);
+    final iconKey = _fallbackIconForEvent(event);
+    final rawBg = DayCountTokens.iconBgForKey(event.colorKey);
+    final chipBg = rawBg.toARGB32() == 0xFFFFFFFF
+        ? (isSince ? DayCountTokens.heroMint : DayCountTokens.heroLavender)
+        : rawBg;
+    final chipFg = DayCountTokens.iconFgForBg(chipBg);
+
+    final tagLabel = isSince ? 'Since' : 'Until';
+    final tagTint =
+        isSince ? DayCountTokens.heroMint : DayCountTokens.heroLavender;
+
+    final captionText = isPassedUntil
+        ? 'ago · $dateShort'
+        : isSince
+            ? 'since $dateShort'
+            : (isToday ? dateShort : 'until $dateShort');
 
     final semanticsLabel = isToday
-        ? '${event.title}, Today, $dateFull.'
-        : '${event.title}, $countStr $unitHeroStr, $dateFull.';
+        ? '${event.title}, Today, $captionText.'
+        : '${event.title}, $countStr $unitWord, $captionText.';
+
+    // Compute progress for both Hero and Compact cards
+    double progressValue;
+    if (isToday) {
+      progressValue = 1.0;
+    } else if (isPassedUntil) {
+      progressValue = 0.0;
+    } else if (isSince) {
+      progressValue = _sinceMilestoneProgress(result.absDays);
+    } else if (start != null) {
+      final total = start.daysUntil(result.resolvedDate);
+      final elapsed = start.daysUntil(today).clamp(0, total);
+      progressValue =
+          total > 0 ? (elapsed / total).clamp(0.0, 1.0) : (result.progress ?? 0.0);
+    } else {
+      final createdLocal = LocalDate.fromDateTime(
+        DateTime.fromMillisecondsSinceEpoch(event.createdAt),
+      );
+      final total = createdLocal.daysUntil(result.resolvedDate);
+      final elapsed = createdLocal.daysUntil(today).clamp(0, total);
+      progressValue =
+          total > 0 ? (elapsed / total).clamp(0.0, 1.0) : (result.progress ?? 0.0);
+    }
 
     final customApp =
         (appearance != null && !appearance!.isNone) ? appearance : null;
 
-    // 5. Hero card (custom gradient if set, otherwise light pastel blobs on white)
+    // Hero card
     if (isHero) {
       String? progressLabel;
-      double? barProgress;
-      if (result.effectiveMode == EventMode.until && start != null) {
+      if (!isSince && start != null) {
         final total = start.daysUntil(result.resolvedDate);
         final elapsed = start.daysUntil(today).clamp(0, total);
-        if (total > 0) {
-          progressLabel = '$elapsed of $total days';
-          barProgress = result.progress ?? (elapsed / total).clamp(0.0, 1.0);
-        }
-      } else if (result.effectiveMode == EventMode.since &&
+        if (total > 0) progressLabel = '$elapsed of $total days';
+      } else if (isSince &&
           event.usualGapDays != null &&
           event.usualGapDays! > 0) {
         progressLabel = '${result.absDays} of ${event.usualGapDays} days';
-        barProgress = (result.absDays / event.usualGapDays!).clamp(0.0, 1.0);
-      } else if (result.effectiveMode == EventMode.since && !isToday) {
-        const milestones = [
-          7, 14, 30, 50, 100, 150, 200, 250, 300, 365, 500, 730, 1000, 1500, 2000, 3650
-        ];
-        final next = milestones.firstWhere(
-          (m) => m > result.absDays,
-          orElse: () => ((result.absDays ~/ 1000) + 1) * 1000,
-        );
+      } else if (isSince && !isToday) {
+        final next = _nextMilestoneDays(result.absDays);
         progressLabel = 'Next: $next days';
-        barProgress = (result.absDays / next).clamp(0.0, 1.0);
       }
 
-      final datePrefix =
-          result.effectiveMode == EventMode.since ? 'since' : 'by';
+      final datePrefix = isSince ? 'since' : 'by';
       final heroInk = customApp?.primaryInk ?? DayCountTokens.heroInk;
       final heroSub = customApp?.secondaryInk ?? DayCountTokens.heroSecondary;
-      final heroCircleBg = customApp?.iconCircleBg ?? iconBg;
-      final heroCircleFg = customApp?.iconCircleFg ?? iconFg;
+      final heroCircleBg = customApp?.iconCircleBg ?? chipBg;
+      final heroCircleFg = customApp?.iconCircleFg ?? chipFg;
 
       final heroBody = SizedBox(
         height: 180,
@@ -139,19 +201,18 @@ class EventCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: heroCircleBg,
-                    shape: BoxShape.circle,
-                  ),
-                  child: AppIcon(event.icon, size: 18, color: heroCircleFg),
+                _PulseIconChip(
+                  pulse: shouldPulse,
+                  size: 40,
+                  radius: 12,
+                  bg: heroCircleBg,
+                  fg: heroCircleFg,
+                  iconKey: iconKey,
+                  iconSize: 20,
                 ),
                 const Spacer(),
                 Text(
-                  isToday ? 'Today' : '$datePrefix $dateFull',
+                  isToday ? dateFull : '$datePrefix $dateFull',
                   style: AppTypography.caption(heroSub),
                 ),
               ],
@@ -171,7 +232,7 @@ class EventCard extends StatelessWidget {
                 Text(
                   isToday ? 'Today' : countStr,
                   style: AppTypography.heroCount(
-                    heroInk,
+                    isPassedUntil ? heroSub : heroInk,
                     sizeOverride: isToday ? 46 : 64,
                   ),
                 ),
@@ -184,36 +245,28 @@ class EventCard extends StatelessWidget {
                 ],
               ],
             ),
-            if (barProgress != null) ...[
-              const Spacer(),
-              Row(
-                children: [
-                  TickProgressBar(
-                    progress: barProgress,
-                    tickCount: 20,
+            const Spacer(),
+            Row(
+              children: [
+                Expanded(
+                  child: ProgressTicks(
+                    progress: progressValue,
+                    allEmptyMuted: isPassedUntil,
                     height: 14,
                     filledColor: heroInk,
                     emptyColor: heroInk.withValues(alpha: 0.18),
                   ),
+                ),
+                if (progressLabel != null) ...[
                   const SizedBox(width: AppSpacing.md),
-                  if (progressLabel != null)
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            progressLabel,
-                            maxLines: 1,
-                            style: AppTypography.caption(heroSub),
-                          ),
-                        ),
-                      ),
-                    ),
+                  Text(
+                    progressLabel,
+                    maxLines: 1,
+                    style: AppTypography.caption(heroSub),
+                  ),
                 ],
-              ),
-            ],
+              ],
+            ),
           ],
         ),
       );
@@ -251,145 +304,181 @@ class EventCard extends StatelessWidget {
       );
     }
 
-    // 6. Achieved / Today / Milestone black card (white in dark mode)
-    if (isAchieved && isCompactGrid) {
-      return Semantics(
+    // Unified Compact Grid Card (ONE structure for every state, always dc.card white / #18181A dark)
+    if (isCompactGrid) {
+      final numeralColor = isPassedUntil ? dc.textTertiary : dc.ink;
+
+      final cardWidget = Semantics(
         button: true,
         label: semanticsLabel,
         excludeSemantics: true,
-        child: RefCard(
-          color: dc.black,
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          radius: AppRadii.cardRadius,
+        child: PressableScale(
           onTap: onTap,
           onLongPress: onLongPress,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: dc.onBlack,
-                  shape: BoxShape.circle,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: dc.card,
+              borderRadius: BorderRadius.circular(24),
+              border: isSelected
+                  ? Border.all(color: dc.ink, width: 2.0)
+                  : null,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top row: 40dp rounded-square icon chip + optional pin + Until/Since pill
+                Row(
+                  children: [
+                    _PulseIconChip(
+                      pulse: shouldPulse,
+                      size: 40,
+                      radius: 12,
+                      bg: chipBg,
+                      fg: chipFg,
+                      iconKey: iconKey,
+                      iconSize: 20,
+                    ),
+                    const Spacer(),
+                    if (event.isPinned) ...[
+                      Icon(
+                        LucideIcons.pin,
+                        size: 12,
+                        color: dc.textTertiary,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tagTint,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        tagLabel,
+                        style: const TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF141316),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: Icon(LucideIcons.check, size: 15, color: dc.black),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                event.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleGrid(dc.onBlack),
-              ),
-              const Spacer(),
-              Text(
-                isToday ? 'Today' : 'Milestone reached',
-                style: AppTypography.titleGrid(dc.onBlack)
-                    .copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
+                const SizedBox(height: 10),
+                // Title (15sp Medium, max 2 lines)
+                Text(
+                  event.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    height: 1.2,
+                    color: dc.ink,
+                  ),
+                ),
+                const Spacer(),
+                // Hero row: numeral + unit on baseline, right-aligned caption
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.bottomLeft,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              isToday ? 'Today' : countStr,
+                              style: TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: isToday ? 30 : 38,
+                                fontWeight: FontWeight.w600,
+                                height: 1.0,
+                                letterSpacing: -1.2,
+                                color: numeralColor,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            if (!isToday) ...[
+                              const SizedBox(width: 3),
+                              Text(
+                                unitWord,
+                                style: TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: dc.textTertiary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      captionText,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                        color: dc.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Segmented tick progress bar at the bottom
+                ProgressTicks(
+                  progress: progressValue,
+                  allEmptyMuted: isPassedUntil,
+                  height: 14,
+                ),
+              ],
+            ),
           ),
         ),
       );
-    }
 
-    // 6. 2-column grid white card (or custom gradient card)
-    if (isCompactGrid) {
-      final gridInk = customApp?.primaryInk ?? dc.ink;
-      final gridSub = customApp?.secondaryInk ?? dc.textSecondary;
-      final gridUnit = customApp?.secondaryInk ?? dc.textTertiary;
-      final gridCircleBg = customApp?.iconCircleBg ??
-          (iconBg.toARGB32() == dc.card.toARGB32() ? dc.cardMuted : iconBg);
-      final gridCircleFg = customApp?.iconCircleFg ?? iconFg;
+      if (!isSelected) return cardWidget;
 
-      final gridBody = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      return Stack(
+        clipBehavior: Clip.none,
         children: [
-          if (result.progress != null)
-            RingProgress(
-              progress: result.progress!,
-              size: 28,
-              strokeWidth: 2.5,
-              trackColor: customApp != null
-                  ? gridInk.withValues(alpha: 0.2)
-                  : dc.hairline,
-              progressColor: gridInk,
-            )
-          else
-            Container(
-              width: 32,
-              height: 32,
+          cardWidget,
+          Positioned(
+            top: -6,
+            right: -6,
+            child: Container(
+              width: 22,
+              height: 22,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: gridCircleBg,
+                color: dc.black,
                 shape: BoxShape.circle,
+                border: Border.all(color: dc.canvas, width: 2),
               ),
-              child: AppIcon(event.icon, size: 16, color: gridCircleFg),
+              child: Icon(
+                LucideIcons.check,
+                size: 12,
+                color: dc.onBlack,
+              ),
             ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            event.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.titleGrid(gridInk),
-          ),
-          const Spacer(),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(countStr, style: AppTypography.gridCount(gridInk)),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
-                  unitGridStr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.unitSmall(gridUnit),
-                ),
-              ),
-              Text(
-                dateShort,
-                style: AppTypography.dateSmall(gridSub),
-              ),
-            ],
           ),
         ],
-      );
-
-      if (customApp != null) {
-        return Semantics(
-          button: true,
-          label: semanticsLabel,
-          excludeSemantics: true,
-          child: PressableScale(
-            onTap: onTap,
-            onLongPress: onLongPress,
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: BoxDecoration(
-                gradient: customApp.toGradient(),
-                borderRadius: AppRadii.cardRadius,
-              ),
-              child: gridBody,
-            ),
-          ),
-        );
-      }
-
-      return Semantics(
-        button: true,
-        label: semanticsLabel,
-        excludeSemantics: true,
-        child: RefCard(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          radius: AppRadii.cardRadius,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: gridBody,
-        ),
       );
     }
 
@@ -408,17 +497,14 @@ class EventCard extends StatelessWidget {
         onLongPress: onLongPress,
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: iconBg.toARGB32() == dc.card.toARGB32()
-                    ? dc.cardMuted
-                    : iconBg,
-                shape: BoxShape.circle,
-              ),
-              child: AppIcon(event.icon, size: 18, color: iconFg),
+            _PulseIconChip(
+              pulse: shouldPulse,
+              size: 40,
+              radius: 12,
+              bg: chipBg,
+              fg: chipFg,
+              iconKey: iconKey,
+              iconSize: 20,
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -433,7 +519,7 @@ class EventCard extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    dateFull,
+                    captionText,
                     style: AppTypography.dateSmall(dc.textSecondary),
                   ),
                 ],
@@ -446,12 +532,15 @@ class EventCard extends StatelessWidget {
               children: [
                 Text(
                   isToday ? 'Today' : countStr,
-                  style: AppTypography.gridCount(dc.ink, sizeOverride: 28),
+                  style: AppTypography.gridCount(
+                    isPassedUntil ? dc.textTertiary : dc.ink,
+                    sizeOverride: 28,
+                  ),
                 ),
                 if (!isToday) ...[
                   const SizedBox(width: AppSpacing.xs),
                   Text(
-                    result.effectiveMode == EventMode.until ? 'd' : 's',
+                    unitWord,
                     style: AppTypography.unitSmall(dc.textTertiary),
                   ),
                 ],
@@ -461,5 +550,91 @@ class EventCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _PulseIconChip extends StatefulWidget {
+  const _PulseIconChip({
+    required this.pulse,
+    required this.size,
+    required this.radius,
+    required this.bg,
+    required this.fg,
+    required this.iconKey,
+    required this.iconSize,
+  });
+
+  final bool pulse;
+  final double size;
+  final double radius;
+  final Color bg;
+  final Color fg;
+  final String iconKey;
+  final double iconSize;
+
+  @override
+  State<_PulseIconChip> createState() => _PulseIconChipState();
+}
+
+class _PulseIconChipState extends State<_PulseIconChip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    );
+    _scale = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 1.12)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 45,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.12, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeInOut)),
+        weight: 55,
+      ),
+    ]).animate(_controller);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.pulse &&
+        _controller.isDismissed &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chip = Container(
+      width: widget.size,
+      height: widget.size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: widget.bg,
+        borderRadius: BorderRadius.circular(widget.radius),
+      ),
+      child: AppIcon(
+        widget.iconKey,
+        size: widget.iconSize,
+        color: widget.fg,
+      ),
+    );
+    if (!widget.pulse) return chip;
+    return ScaleTransition(scale: _scale, child: chip);
   }
 }

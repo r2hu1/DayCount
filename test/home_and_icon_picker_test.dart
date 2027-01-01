@@ -61,7 +61,7 @@ void main() {
     expect(find.text('DayCount'), findsOneWidget);
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Until'), findsOneWidget);
-    expect(find.text('Since'), findsOneWidget);
+    expect(find.text('Since'), findsWidgets);
     expect(find.text('Travel'), findsOneWidget);
     expect(find.text('Work'), findsNothing);
     expect(find.text('Exams'), findsNothing);
