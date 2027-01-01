@@ -123,9 +123,10 @@ class DayCountTheme {
         filled: false,
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
-        focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: tokens.hairline),
-        ),
+        focusedBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
+        errorBorder: InputBorder.none,
+        focusedErrorBorder: InputBorder.none,
         hintStyle: AppTypography.body(tokens.textTertiary),
       ),
     );
