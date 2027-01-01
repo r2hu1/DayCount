@@ -1,0 +1,53 @@
+{
+  "@@locale": "en",
+  "appTitle": "DayCount",
+  "tagline": "Every date that matters, in one place.",
+  "onboardingSubcopy": "Count down to what's next, or track how long it's been. Free widgets, 100% offline, no account.",
+  "addFirstDate": "Add your first date",
+  "exploreWithExamples": "Explore with examples",
+  "newDate": "New date",
+  "editDate": "Edit date",
+  "save": "Save",
+  "cancel": "Cancel",
+  "discard": "Discard",
+  "discardChangesTitle": "Discard changes?",
+  "discardChangesBody": "You have unsaved changes to this date.",
+  "filterAll": "All",
+  "filterUntil": "Until",
+  "filterSince": "Since",
+  "filterArchived": "Archived",
+  "emptyTitle": "No dates yet.",
+  "emptySubtitle": "Add an exam, trip, birthday, or something you want to track since.",
+  "searchHint": "Search dates, notes, categories...",
+  "noSearchMatches": "No dates match \"{query}\"",
+  "@noSearchMatches": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
+  "clearSearch": "Clear search",
+  "today": "TODAY",
+  "tomorrow": "TOMORROW",
+  "yesterday": "YESTERDAY",
+  "daysLeft": "{count, plural, =1{DAY LEFT} other{DAYS LEFT}}",
+  "@daysLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "daysSince": "{count, plural, =1{DAY SINCE} other{DAYS SINCE}}",
+  "@daysSince": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "resetCounter": "Reset Counter",
+  "undo": "Undo",
+  "widgetBanner": "Want this on your home screen? Add a free widget →",
+  "settingsTitle": "Settings",
+  "widgetGalleryTitle": "Widgets",
+  "categoriesTitle": "Categories",
+  "recentlyDeletedTitle": "Recently Deleted",
+  "backupTitle": "Backup & Data",
+  "privacyPledge": "100% Offline. No ads. No tracking. No account."
+}
