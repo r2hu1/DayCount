@@ -369,7 +369,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SizedBox(height: AppSpacing.xl),
 
                 _Label('About'),
-                HeroMeshContainer(
+                RefCard(
+                  color: dc.black,
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   onTap: _openDonateLink,
                   child: Row(
@@ -379,13 +380,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         height: 40,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: dc.onBlack.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           LucideIcons.heart,
                           size: 18,
-                          color: DayCountTokens.heroInk,
+                          color: dc.onBlack,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
@@ -395,25 +396,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           children: [
                             Text(
                               'Donate Developer',
-                              style: AppTypography.titleRow(
-                                DayCountTokens.heroInk,
-                              ),
+                              style: AppTypography.titleRow(dc.onBlack),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'I built and maintain DayCount on my own. Support development on Buy Me a Coffee.',
                               style: AppTypography.caption(
-                                DayCountTokens.heroSecondary,
+                                dc.onBlack.withValues(alpha: 0.7),
                               ),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      const Icon(
+                      Icon(
                         LucideIcons.chevronRight,
                         size: 18,
-                        color: DayCountTokens.heroSecondary,
+                        color: dc.onBlack.withValues(alpha: 0.7),
                       ),
                     ],
                   ),
