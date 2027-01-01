@@ -414,9 +414,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   },
                 ),
               ),
-            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxxl)),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: MediaQuery.paddingOf(context).bottom + 104,
+              ),
+            ),
           ],
         ],
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(right: 4, bottom: 4),
+        child: Semantics(
+          button: true,
+          label: 'Create new date',
+          child: PressableScale(
+            haptic: true,
+            pressedScale: 0.94,
+            onTap: () => AddEditEventSheet.show(context),
+            child: Container(
+              width: 56,
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: dc.black,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(LucideIcons.plus, size: 24, color: dc.onBlack),
+            ),
+          ),
+        ),
       ),
     );
   }
