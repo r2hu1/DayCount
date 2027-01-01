@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
 
 import '../database/app_database.dart';
@@ -8,12 +9,40 @@ import '../date_math/date_math_engine.dart';
 import '../models/app_settings.dart';
 import '../models/local_date.dart';
 
+enum WidgetStyle {
+  minimal('Minimal', 'Clean card'),
+  pastel('Pastel', 'Soft tint'),
+  bold('Bold', 'High contrast'),
+  compact('Compact', 'Slim strip'),
+  list('List', 'All dates');
+
+  const WidgetStyle(this.label, this.subtitle);
+  final String label;
+  final String subtitle;
+}
+
 /// Writes a compact JSON snapshot via `home_widget` for native Jetpack Glance widgets
-/// and triggers immediate widget updates.
+/// and triggers immediate updates across all widget styles.
 class WidgetSyncService {
   static const snapshotKey = 'daycount_snapshot_v1';
   static const lastRefreshDateKey = 'daycount_last_refresh_date';
-  static const glanceProviderName = 'com.voyzer.daycount.widgets.DayCountWidgetReceiver';
+  static const _channel = MethodChannel('com.voyzer.daycount/system');
+
+  static const glanceProviders = [
+    'com.voyzer.daycount.widgets.DayCountWidgetReceiver',
+    'com.voyzer.daycount.widgets.DayCountPastelWidgetReceiver',
+    'com.voyzer.daycount.widgets.DayCountBoldWidgetReceiver',
+    'com.voyzer.daycount.widgets.DayCountListWidgetReceiver',
+  ];
+
+  static String providerForStyle(WidgetStyle style) {
+    return switch (style) {
+      WidgetStyle.pastel => glanceProviders[1],
+      WidgetStyle.bold => glanceProviders[2],
+      WidgetStyle.list => glanceProviders[3],
+      WidgetStyle.minimal || WidgetStyle.compact => glanceProviders[0],
+    };
+  }
 
   static Future<void> syncSnapshot({
     required List<DayEvent> events,
@@ -84,9 +113,9 @@ class WidgetSyncService {
         lastRefreshDateKey,
         today.toIsoString(),
       );
-      await HomeWidget.updateWidget(
-        qualifiedAndroidName: glanceProviderName,
-      );
+      for (final provider in glanceProviders) {
+        await HomeWidget.updateWidget(qualifiedAndroidName: provider);
+      }
     } catch (e) {
       debugPrint('WidgetSyncService.syncSnapshot failed: $e');
     }
@@ -100,13 +129,27 @@ class WidgetSyncService {
     }
   }
 
-  static Future<void> requestPinWidget() async {
+  static Future<bool> requestPinWidget({
+    String? eventId,
+    WidgetStyle style = WidgetStyle.minimal,
+  }) async {
     try {
-      await HomeWidget.requestPinWidget(
-        qualifiedAndroidName: glanceProviderName,
-      );
+      final ok = await _channel.invokeMethod<bool>('pinWidget', {
+        'eventId': eventId ?? '',
+        'style': style.name,
+      });
+      return ok ?? false;
     } catch (e) {
-      debugPrint('WidgetSyncService.requestPinWidget failed: $e');
+      debugPrint('WidgetSyncService.pinWidget channel failed, falling back: $e');
+      try {
+        await HomeWidget.requestPinWidget(
+          qualifiedAndroidName: providerForStyle(style),
+        );
+        return true;
+      } catch (fallbackError) {
+        debugPrint('WidgetSyncService.requestPinWidget failed: $fallbackError');
+        return false;
+      }
     }
   }
 }

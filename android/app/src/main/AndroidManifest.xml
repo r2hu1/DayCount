@@ -52,17 +52,61 @@
             </intent-filter>
         </activity>
 
-        <!-- Jetpack Glance Home-Screen Widget -->
+        <!-- Jetpack Glance Home-Screen Widgets -->
         <receiver
             android:name=".widgets.DayCountWidgetReceiver"
             android:exported="true"
-            android:label="@string/app_name">
+            android:label="@string/widget_label_minimal">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.DayCountPastelWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_pastel">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_pastel" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.DayCountBoldWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_bold">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_bold" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.DayCountListWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_list">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_list" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.WidgetPinSuccessReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.voyzer.daycount.ACTION_WIDGET_PIN_SUCCESS" />
+            </intent-filter>
         </receiver>
 
         <!-- Midnight widget refresh receiver -->

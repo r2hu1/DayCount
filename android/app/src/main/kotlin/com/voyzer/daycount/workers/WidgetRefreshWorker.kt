@@ -1,7 +1,6 @@
 package com.voyzer.daycount.workers
 
 import android.content.Context
-import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.voyzer.daycount.widgets.DayCountWidget
@@ -13,7 +12,7 @@ class WidgetRefreshWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
-        DayCountWidget().updateAll(applicationContext)
+        DayCountWidget.updateAllStyles(applicationContext)
         WidgetRefreshScheduler.scheduleNextMidnight(applicationContext)
         return Result.success()
     }

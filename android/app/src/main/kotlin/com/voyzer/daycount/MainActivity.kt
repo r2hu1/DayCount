@@ -1,10 +1,19 @@
 package com.voyzer.daycount
 
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.voyzer.daycount.widgets.DayCountBoldWidgetReceiver
+import com.voyzer.daycount.widgets.DayCountListWidgetReceiver
+import com.voyzer.daycount.widgets.DayCountPastelWidgetReceiver
+import com.voyzer.daycount.widgets.DayCountWidgetReceiver
+import com.voyzer.daycount.widgets.WidgetDataStore
+import com.voyzer.daycount.widgets.WidgetPinSuccessReceiver
 import com.voyzer.daycount.widgets.WidgetRefreshScheduler
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -39,6 +48,43 @@ class MainActivity : FlutterActivity() {
                     } else {
                         result.error("INVALID_URL", "Expected https URL", null)
                     }
+                }
+                "pinWidget" -> {
+                    val eventId = call.argument<String>("eventId")?.ifBlank { null }
+                    val style = call.argument<String>("style")?.ifBlank { "minimal" } ?: "minimal"
+                    val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
+                    if (!appWidgetManager.isRequestPinAppWidgetSupported) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    val receiverClass = when (style) {
+                        "pastel" -> DayCountPastelWidgetReceiver::class.java
+                        "bold" -> DayCountBoldWidgetReceiver::class.java
+                        "list" -> DayCountListWidgetReceiver::class.java
+                        else -> DayCountWidgetReceiver::class.java
+                    }
+                    WidgetDataStore.savePendingConfig(applicationContext, eventId, style)
+                    val callbackIntent = Intent(
+                        applicationContext,
+                        WidgetPinSuccessReceiver::class.java,
+                    ).apply {
+                        action = WidgetPinSuccessReceiver.ACTION_PIN_SUCCESS
+                        putExtra(WidgetPinSuccessReceiver.EXTRA_EVENT_ID, eventId ?: "")
+                        putExtra(WidgetPinSuccessReceiver.EXTRA_STYLE, style)
+                    }
+                    val requestCode = ((eventId ?: "default") + "_" + style).hashCode()
+                    val successCallback = PendingIntent.getBroadcast(
+                        applicationContext,
+                        requestCode,
+                        callbackIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                    )
+                    val ok = appWidgetManager.requestPinAppWidget(
+                        ComponentName(applicationContext, receiverClass),
+                        null,
+                        successCallback,
+                    )
+                    result.success(ok)
                 }
                 else -> result.notImplemented()
             }

@@ -3,7 +3,6 @@ package com.voyzer.daycount.receivers
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import androidx.glance.appwidget.updateAll
 import com.voyzer.daycount.widgets.DayCountWidget
 import com.voyzer.daycount.widgets.WidgetRefreshScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +14,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                DayCountWidget().updateAll(context)
+                DayCountWidget.updateAllStyles(context)
                 WidgetRefreshScheduler.scheduleNextMidnight(context)
                 WidgetRefreshScheduler.ensurePeriodicWork(context)
             } finally {

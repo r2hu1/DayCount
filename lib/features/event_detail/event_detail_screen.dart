@@ -14,8 +14,8 @@ import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
-import '../../core/widgets_bridge/widget_sync_service.dart';
 import '../event_editor/add_edit_event_sheet.dart';
+import '../widget_gallery/widget_gallery_screen.dart';
 import 'reset_sheet.dart';
 import 'share_card_sheet.dart';
 
@@ -185,9 +185,14 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
               _OverflowItem(
                 icon: LucideIcons.layoutGrid,
                 label: 'Add widget for this event',
-                onTap: () async {
+                onTap: () {
                   Navigator.of(ctx).pop();
-                  await WidgetSyncService.requestPinWidget();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          WidgetGalleryScreen(initialEventId: event.id),
+                    ),
+                  );
                 },
               ),
               _OverflowItem(

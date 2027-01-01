@@ -430,8 +430,9 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                                     nav.pop();
                                     nav.push(
                                       MaterialPageRoute(
-                                        builder: (_) =>
-                                            const WidgetGalleryScreen(),
+                                        builder: (_) => WidgetGalleryScreen(
+                                          initialEventId: e.id,
+                                        ),
                                       ),
                                     );
                                   },

@@ -26,9 +26,72 @@ data class WidgetSnapshot(
     val events: List<WidgetEventItem>,
 )
 
+data class WidgetConfig(
+    val eventId: String?,
+    val style: String,
+)
+
 object WidgetDataStore {
     private const val PREFS_NAME = "HomeWidgetPreferences"
     private const val SNAPSHOT_KEY = "daycount_snapshot_v1"
+    private const val CONFIG_PREFIX = "widget_config_"
+    private const val PENDING_EVENT_KEY = "pending_widget_event_id"
+    private const val PENDING_STYLE_KEY = "pending_widget_style"
+
+    fun readConfig(
+        context: Context,
+        appWidgetId: Int,
+        defaultStyle: String = "minimal",
+    ): WidgetConfig {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString("$CONFIG_PREFIX$appWidgetId", null)
+        if (raw != null) {
+            return try {
+                val obj = JSONObject(raw)
+                val eventId = obj.optString("eventId", "").ifBlank { null }
+                val style = obj.optString("style", defaultStyle).ifBlank { defaultStyle }
+                WidgetConfig(eventId = eventId, style = style)
+            } catch (_: Exception) {
+                WidgetConfig(eventId = null, style = defaultStyle)
+            }
+        }
+        return WidgetConfig(eventId = null, style = defaultStyle)
+    }
+
+    fun saveConfig(context: Context, appWidgetId: Int, config: WidgetConfig) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val obj = JSONObject().apply {
+            put("eventId", config.eventId ?: "")
+            put("style", config.style)
+        }
+        prefs.edit().putString("$CONFIG_PREFIX$appWidgetId", obj.toString()).apply()
+    }
+
+    fun deleteConfig(context: Context, appWidgetId: Int) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().remove("$CONFIG_PREFIX$appWidgetId").apply()
+    }
+
+    fun savePendingConfig(context: Context, eventId: String?, style: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString(PENDING_EVENT_KEY, eventId ?: "")
+            .putString(PENDING_STYLE_KEY, style)
+            .apply()
+    }
+
+    fun consumePendingConfig(context: Context): WidgetConfig? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val hasPending = prefs.contains(PENDING_STYLE_KEY) || prefs.contains(PENDING_EVENT_KEY)
+        if (!hasPending) return null
+        val eventId = prefs.getString(PENDING_EVENT_KEY, "")?.ifBlank { null }
+        val style = prefs.getString(PENDING_STYLE_KEY, "minimal")?.ifBlank { "minimal" } ?: "minimal"
+        prefs.edit()
+            .remove(PENDING_EVENT_KEY)
+            .remove(PENDING_STYLE_KEY)
+            .apply()
+        return WidgetConfig(eventId = eventId, style = style)
+    }
 
     fun readSnapshot(context: Context, today: LocalDate = LocalDate.now()): WidgetSnapshot {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
