@@ -109,11 +109,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final dc = context.dc;
     await showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       clipBehavior: Clip.antiAlias,
+      backgroundColor: dc.canvas,
       shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.screen),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.screen,
+          AppSpacing.sm,
+          AppSpacing.screen,
+          MediaQuery.paddingOf(ctx).bottom + AppSpacing.lg,
+        ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +175,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
           ),
         ),
-      ),
     );
   }
 

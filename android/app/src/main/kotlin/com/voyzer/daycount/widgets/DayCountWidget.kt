@@ -50,12 +50,13 @@ import java.util.Locale
 
 open class DayCountWidget(
     private val defaultStyle: String = "minimal",
+    private val forceWide: Boolean = false,
 ) : GlanceAppWidget() {
 
     companion object {
         private val SMALL = DpSize(110.dp, 110.dp)
-        private val WIDE = DpSize(220.dp, 96.dp)
-        private val LIST = DpSize(220.dp, 200.dp)
+        private val WIDE = DpSize(240.dp, 100.dp)
+        private val LIST = DpSize(240.dp, 200.dp)
 
         // Reference palette constants
         private const val HEX_CANVAS_LIGHT = 0xFFF5F4F7.toInt()
@@ -79,10 +80,13 @@ open class DayCountWidget(
         private const val HEX_SAGE = 0xFFD9ECD2.toInt()
         private const val HEX_SKY = 0xFFCFE6F0.toInt()
 
-        fun widgetForStyle(style: String): GlanceAppWidget = when (style) {
-            "pastel" -> DayCountPastelWidget()
-            "bold" -> DayCountBoldWidget()
-            "list" -> DayCountListWidget()
+        fun widgetForStyle(style: String, isWide: Boolean = false): GlanceAppWidget = when {
+            style == "list" -> DayCountListWidget()
+            isWide && style == "pastel" -> DayCountWidePastelWidget()
+            isWide && style == "bold" -> DayCountWideBoldWidget()
+            isWide -> DayCountWideWidget()
+            style == "pastel" -> DayCountPastelWidget()
+            style == "bold" -> DayCountBoldWidget()
             else -> DayCountWidget()
         }
 
@@ -90,6 +94,9 @@ open class DayCountWidget(
             DayCountWidget().updateAll(context)
             DayCountPastelWidget().updateAll(context)
             DayCountBoldWidget().updateAll(context)
+            DayCountWideWidget().updateAll(context)
+            DayCountWidePastelWidget().updateAll(context)
+            DayCountWideBoldWidget().updateAll(context)
             DayCountListWidget().updateAll(context)
         }
     }
@@ -276,7 +283,7 @@ open class DayCountWidget(
             return
         }
 
-        val isWide = size.width >= 200.dp && (size.height < 210.dp || size.width > size.height * 1.35f)
+        val isWide = forceWide || (size.width >= 200.dp && (size.height < 210.dp || size.width > size.height * 1.35f))
         val isListMode = config.style == "list" || (size.width >= 240.dp && size.height >= 220.dp && !isWide && config.eventId == null)
         if (isListMode) {
             ListWidget(context, events, isDark, cardBg, inkInt, secInt, fadedInt, divInt, config.accent)
@@ -323,12 +330,13 @@ open class DayCountWidget(
                 bgColor = chipBgInt,
                 fgColor = chipFgInt,
                 sizeDp = 36f,
+                iconCodePoint = hero.iconCodePoint,
             )
             val countBmp = WidgetBitmapRenderer.renderCountBitmap(
                 context = context,
                 numeral = display.numeral,
                 unit = display.unit,
-                numeralSp = if (display.numeral.length > 5) 34f else 42f,
+                numeralSp = if (display.numeral.length > 5) 30f else 40f,
                 textColor = primaryTextInt,
                 unitColor = unitTextInt,
                 alignRight = true,
@@ -417,6 +425,7 @@ open class DayCountWidget(
                 bgColor = chipBgInt,
                 fgColor = chipFgInt,
                 sizeDp = 36f,
+                iconCodePoint = hero.iconCodePoint,
             )
             val countBmp = WidgetBitmapRenderer.renderCountBitmap(
                 context = context,
@@ -541,6 +550,7 @@ open class DayCountWidget(
                     bgColor = accentInt,
                     fgColor = HEX_INK_LIGHT,
                     sizeDp = 30f,
+                    iconCodePoint = ev.iconCodePoint,
                 )
                 val countBmp = WidgetBitmapRenderer.renderCountBitmap(
                     context = context,
@@ -608,4 +618,7 @@ open class DayCountWidget(
 
 class DayCountPastelWidget : DayCountWidget(defaultStyle = "pastel")
 class DayCountBoldWidget : DayCountWidget(defaultStyle = "bold")
+class DayCountWideWidget : DayCountWidget(defaultStyle = "minimal", forceWide = true)
+class DayCountWidePastelWidget : DayCountWidget(defaultStyle = "pastel", forceWide = true)
+class DayCountWideBoldWidget : DayCountWidget(defaultStyle = "bold", forceWide = true)
 class DayCountListWidget : DayCountWidget(defaultStyle = "list")

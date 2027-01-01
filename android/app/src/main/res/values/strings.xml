@@ -8,6 +8,9 @@
     <string name="widget_label_minimal">DayCount Minimal</string>
     <string name="widget_label_pastel">DayCount Pastel</string>
     <string name="widget_label_bold">DayCount Bold</string>
+    <string name="widget_label_wide_minimal">DayCount Minimal Wide</string>
+    <string name="widget_label_wide_pastel">DayCount Pastel Wide</string>
+    <string name="widget_label_wide_bold">DayCount Bold Wide</string>
     <string name="widget_label_list">DayCount List</string>
     <string name="shortcut_new_until">New Until date</string>
     <string name="shortcut_new_since">New Since date</string>

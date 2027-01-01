@@ -43,6 +43,7 @@ class ShareCardSheet extends StatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       clipBehavior: Clip.antiAlias,
+      backgroundColor: context.dc.canvas,
       shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
       builder: (_) => ShareCardSheet(event: event, result: result),
     );
@@ -104,11 +105,11 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
     );
 
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.screen,
-        AppSpacing.md,
+        AppSpacing.sm,
         AppSpacing.screen,
-        AppSpacing.xl,
+        MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

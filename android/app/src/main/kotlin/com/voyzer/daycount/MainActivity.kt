@@ -11,6 +11,9 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.voyzer.daycount.widgets.DayCountBoldWidgetReceiver
 import com.voyzer.daycount.widgets.DayCountListWidgetReceiver
 import com.voyzer.daycount.widgets.DayCountPastelWidgetReceiver
+import com.voyzer.daycount.widgets.DayCountWideBoldWidgetReceiver
+import com.voyzer.daycount.widgets.DayCountWidePastelWidgetReceiver
+import com.voyzer.daycount.widgets.DayCountWideWidgetReceiver
 import com.voyzer.daycount.widgets.DayCountWidgetReceiver
 import com.voyzer.daycount.widgets.WidgetDataStore
 import com.voyzer.daycount.widgets.WidgetPinSuccessReceiver
@@ -65,16 +68,21 @@ class MainActivity : FlutterActivity() {
                 "pinWidget" -> {
                     val eventId = call.argument<String>("eventId")?.ifBlank { null }
                     val style = call.argument<String>("style")?.ifBlank { "minimal" } ?: "minimal"
+                    val size = call.argument<String>("size")?.ifBlank { "small" } ?: "small"
                     val accent = call.argument<String>("accent")?.ifBlank { "auto" } ?: "auto"
                     val appWidgetManager = AppWidgetManager.getInstance(applicationContext)
                     if (!appWidgetManager.isRequestPinAppWidgetSupported) {
                         result.success(false)
                         return@setMethodCallHandler
                     }
-                    val receiverClass = when (style) {
-                        "pastel" -> DayCountPastelWidgetReceiver::class.java
-                        "bold" -> DayCountBoldWidgetReceiver::class.java
-                        "list" -> DayCountListWidgetReceiver::class.java
+                    val isWide = size == "wide"
+                    val receiverClass = when {
+                        style == "list" || size == "list" -> DayCountListWidgetReceiver::class.java
+                        isWide && style == "pastel" -> DayCountWidePastelWidgetReceiver::class.java
+                        isWide && style == "bold" -> DayCountWideBoldWidgetReceiver::class.java
+                        isWide -> DayCountWideWidgetReceiver::class.java
+                        style == "pastel" -> DayCountPastelWidgetReceiver::class.java
+                        style == "bold" -> DayCountBoldWidgetReceiver::class.java
                         else -> DayCountWidgetReceiver::class.java
                     }
                     WidgetDataStore.savePendingConfig(applicationContext, eventId, style, accent)
@@ -85,9 +93,10 @@ class MainActivity : FlutterActivity() {
                         action = WidgetPinSuccessReceiver.ACTION_PIN_SUCCESS
                         putExtra(WidgetPinSuccessReceiver.EXTRA_EVENT_ID, eventId ?: "")
                         putExtra(WidgetPinSuccessReceiver.EXTRA_STYLE, style)
+                        putExtra(WidgetPinSuccessReceiver.EXTRA_SIZE, size)
                         putExtra(WidgetPinSuccessReceiver.EXTRA_ACCENT, accent)
                     }
-                    val requestCode = ((eventId ?: "default") + "_" + style + "_" + accent).hashCode()
+                    val requestCode = ((eventId ?: "default") + "_" + size + "_" + style + "_" + accent).hashCode()
                     val successCallback = PendingIntent.getBroadcast(
                         applicationContext,
                         requestCode,

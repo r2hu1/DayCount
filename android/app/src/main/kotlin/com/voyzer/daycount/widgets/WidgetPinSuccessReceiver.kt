@@ -14,6 +14,7 @@ class WidgetPinSuccessReceiver : BroadcastReceiver() {
         const val ACTION_PIN_SUCCESS = "com.voyzer.daycount.ACTION_WIDGET_PIN_SUCCESS"
         const val EXTRA_EVENT_ID = "extra_event_id"
         const val EXTRA_STYLE = "extra_style"
+        const val EXTRA_SIZE = "extra_size"
         const val EXTRA_ACCENT = "extra_accent"
     }
 
@@ -26,6 +27,7 @@ class WidgetPinSuccessReceiver : BroadcastReceiver() {
 
         val eventId = intent.getStringExtra(EXTRA_EVENT_ID)?.ifBlank { null }
         val style = intent.getStringExtra(EXTRA_STYLE)?.ifBlank { "minimal" } ?: "minimal"
+        val size = intent.getStringExtra(EXTRA_SIZE)?.ifBlank { "small" } ?: "small"
         val accent = intent.getStringExtra(EXTRA_ACCENT)?.ifBlank { "auto" } ?: "auto"
 
         WidgetDataStore.saveConfig(
@@ -39,7 +41,7 @@ class WidgetPinSuccessReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
-                DayCountWidget.widgetForStyle(style).update(context, glanceId)
+                DayCountWidget.widgetForStyle(style, isWide = size == "wide").update(context, glanceId)
             } catch (_: Exception) {
                 DayCountWidget.updateAllStyles(context)
             } finally {

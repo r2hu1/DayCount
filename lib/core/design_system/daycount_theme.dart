@@ -106,8 +106,8 @@ class DayCountTheme {
         elevation: 0,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: tokens.card,
-        modalBackgroundColor: tokens.card,
+        backgroundColor: tokens.canvas,
+        modalBackgroundColor: tokens.canvas,
         modalBarrierColor: tokens.scrim,
         clipBehavior: Clip.antiAlias,
         elevation: 0,

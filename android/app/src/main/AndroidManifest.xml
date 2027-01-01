@@ -90,6 +90,42 @@
         </receiver>
 
         <receiver
+            android:name=".widgets.DayCountWideWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_wide_minimal">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.DayCountWidePastelWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_wide_pastel">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_wide_pastel" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.DayCountWideBoldWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_wide_bold">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_wide_bold" />
+        </receiver>
+
+        <receiver
             android:name=".widgets.DayCountListWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_label_list">

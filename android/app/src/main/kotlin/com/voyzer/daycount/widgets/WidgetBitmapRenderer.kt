@@ -29,6 +29,20 @@ object WidgetBitmapRenderer {
     @Volatile
     private var cachedGeist: Typeface? = null
 
+    @Volatile
+    private var cachedLucide: Typeface? = null
+
+    private fun lucideFont(context: Context): Typeface? {
+        cachedLucide?.let { return it }
+        val loaded = try {
+            ResourcesCompat.getFont(context, R.font.lucide)
+        } catch (_: Exception) {
+            null
+        }
+        if (loaded != null) cachedLucide = loaded
+        return loaded
+    }
+
     private fun geistSemiBold(context: Context): Typeface {
         cachedGeist?.let { return it }
         val loaded = try {
@@ -160,16 +174,17 @@ object WidgetBitmapRenderer {
         return bitmap
     }
 
-    /** Renders a crisp 36dp rounded-square icon chip with a clean monoline vector glyph. */
+    /** Renders a crisp rounded-square icon chip using the exact Lucide glyph when available. */
     fun renderIconChip(
         context: Context,
         iconKey: String,
         bgColor: Int,
         fgColor: Int,
         sizeDp: Float = 36f,
+        iconCodePoint: Int = 0,
     ): Bitmap {
         val density = context.resources.displayMetrics.density
-        val key = "chip|$iconKey|$bgColor|$fgColor|$sizeDp|$density"
+        val key = "chip|$iconKey|$iconCodePoint|$bgColor|$fgColor|$sizeDp|$density"
         cache.get(key)?.let { return it }
 
         val px = (sizeDp * density).roundToInt().coerceAtLeast(24)
@@ -182,6 +197,23 @@ object WidgetBitmapRenderer {
             style = Paint.Style.FILL
         }
         canvas.drawRoundRect(RectF(0f, 0f, px.toFloat(), px.toFloat()), radius, radius, bgPaint)
+
+        // Draw exact Lucide glyph from bundled lucide.ttf when codePoint is synced from Flutter.
+        val lucide = if (iconCodePoint > 0) lucideFont(context) else null
+        if (lucide != null) {
+            val glyph = String(Character.toChars(iconCodePoint))
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = lucide
+                textSize = px * 0.50f
+                color = fgColor
+                textAlign = Paint.Align.CENTER
+            }
+            val fm = textPaint.fontMetrics
+            val baselineY = (px / 2f) - ((fm.ascent + fm.descent) / 2f)
+            canvas.drawText(glyph, px / 2f, baselineY, textPaint)
+            cache.put(key, bitmap)
+            return bitmap
+        }
 
         val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = fgColor

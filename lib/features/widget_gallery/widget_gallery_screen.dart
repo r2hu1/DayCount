@@ -801,6 +801,7 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                           final ok = await WidgetSyncService.requestPinWidget(
                             eventId: isList ? null : selectedEvent?.id,
                             style: effectiveStyle,
+                            size: _selectedSize,
                             accent: _selectedAccent,
                           );
                           if (!mounted) return;

@@ -42,6 +42,7 @@ class ResetSheet extends StatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       clipBehavior: Clip.antiAlias,
+      backgroundColor: context.dc.canvas,
       shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
       builder: (_) => ResetSheet(
         title: title,
@@ -94,11 +95,13 @@ class _ResetSheetState extends State<ResetSheet> {
     );
 
     return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.screen,
-        AppSpacing.md,
+        AppSpacing.sm,
         AppSpacing.screen,
-        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
+        MediaQuery.paddingOf(context).bottom +
+            MediaQuery.viewInsetsOf(context).bottom +
+            AppSpacing.lg,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -121,7 +124,7 @@ class _ResetSheetState extends State<ResetSheet> {
           ),
           const SizedBox(height: AppSpacing.lg),
           RefCard(
-            color: dc.cardMuted,
+            color: dc.card,
             onTap: _pickDate,
             child: Row(
               children: [
@@ -140,7 +143,7 @@ class _ResetSheetState extends State<ResetSheet> {
           ),
           const SizedBox(height: AppSpacing.md),
           RefCard(
-            color: dc.cardMuted,
+            color: dc.card,
             child: TextField(
               controller: _noteController,
               textCapitalization: TextCapitalization.sentences,

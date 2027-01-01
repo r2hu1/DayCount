@@ -53,6 +53,21 @@ class DayCountBoldWidgetReceiver : BaseDayCountWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = DayCountBoldWidget()
 }
 
+class DayCountWideWidgetReceiver : BaseDayCountWidgetReceiver() {
+    override val defaultStyle: String = "minimal"
+    override val glanceAppWidget: GlanceAppWidget = DayCountWideWidget()
+}
+
+class DayCountWidePastelWidgetReceiver : BaseDayCountWidgetReceiver() {
+    override val defaultStyle: String = "pastel"
+    override val glanceAppWidget: GlanceAppWidget = DayCountWidePastelWidget()
+}
+
+class DayCountWideBoldWidgetReceiver : BaseDayCountWidgetReceiver() {
+    override val defaultStyle: String = "bold"
+    override val glanceAppWidget: GlanceAppWidget = DayCountWideBoldWidget()
+}
+
 class DayCountListWidgetReceiver : BaseDayCountWidgetReceiver() {
     override val defaultStyle: String = "list"
     override val glanceAppWidget: GlanceAppWidget = DayCountListWidget()

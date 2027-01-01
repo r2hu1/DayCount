@@ -6,6 +6,7 @@ import 'package:home_widget/home_widget.dart';
 
 import '../database/app_database.dart';
 import '../date_math/date_math_engine.dart';
+import '../design_system/app_icons.dart';
 import '../design_system/card_appearance.dart';
 import '../models/app_settings.dart';
 import '../models/local_date.dart';
@@ -56,15 +57,25 @@ class WidgetSyncService {
     'com.voyzer.daycount.widgets.DayCountWidgetReceiver',
     'com.voyzer.daycount.widgets.DayCountPastelWidgetReceiver',
     'com.voyzer.daycount.widgets.DayCountBoldWidgetReceiver',
+    'com.voyzer.daycount.widgets.DayCountWideWidgetReceiver',
+    'com.voyzer.daycount.widgets.DayCountWidePastelWidgetReceiver',
+    'com.voyzer.daycount.widgets.DayCountWideBoldWidgetReceiver',
     'com.voyzer.daycount.widgets.DayCountListWidgetReceiver',
   ];
 
-  static String providerForStyle(WidgetStyle style) {
-    return switch (style) {
-      WidgetStyle.pastel => glanceProviders[1],
-      WidgetStyle.bold => glanceProviders[2],
-      WidgetStyle.list => glanceProviders[3],
-      WidgetStyle.minimal => glanceProviders[0],
+  static String providerForStyle(
+    WidgetStyle style, {
+    WidgetSize size = WidgetSize.small,
+  }) {
+    final isWide = size == WidgetSize.wide;
+    return switch ((style, isWide)) {
+      (WidgetStyle.list, _) => glanceProviders[6],
+      (WidgetStyle.pastel, true) => glanceProviders[4],
+      (WidgetStyle.bold, true) => glanceProviders[5],
+      (WidgetStyle.minimal, true) => glanceProviders[3],
+      (WidgetStyle.pastel, false) => glanceProviders[1],
+      (WidgetStyle.bold, false) => glanceProviders[2],
+      (WidgetStyle.minimal, false) => glanceProviders[0],
     };
   }
 
@@ -105,6 +116,7 @@ class WidgetSyncService {
           'id': e.id,
           'title': e.title,
           'icon': e.icon,
+          'iconCodePoint': appIconData(e.icon).codePoint,
           'colorKey': e.colorKey,
           'mode': e.mode.name,
           'effectiveMode': result.effectiveMode.name,
@@ -158,12 +170,14 @@ class WidgetSyncService {
   static Future<bool> requestPinWidget({
     String? eventId,
     WidgetStyle style = WidgetStyle.minimal,
+    WidgetSize size = WidgetSize.small,
     WidgetAccent accent = WidgetAccent.auto,
   }) async {
     try {
       final ok = await _channel.invokeMethod<bool>('pinWidget', {
         'eventId': eventId ?? '',
         'style': style.name,
+        'size': size.name,
         'accent': accent.name,
       });
       return ok ?? false;
@@ -171,7 +185,7 @@ class WidgetSyncService {
       debugPrint('WidgetSyncService.pinWidget channel failed, falling back: $e');
       try {
         await HomeWidget.requestPinWidget(
-          qualifiedAndroidName: providerForStyle(style),
+          qualifiedAndroidName: providerForStyle(style, size: size),
         );
         return true;
       } catch (fallbackError) {

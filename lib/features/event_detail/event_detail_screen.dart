@@ -592,7 +592,7 @@ class _StatTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          color: dc.cardMuted,
+          color: dc.card,
           borderRadius: AppRadii.cardRadius,
         ),
         child: Column(
