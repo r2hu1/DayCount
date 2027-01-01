@@ -114,6 +114,14 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
     });
   }
 
+  void _swapStops() {
+    HapticFeedback.selectionClick();
+    final cols = List<Color>.from(_current.customColors.reversed);
+    setState(() {
+      _current = _current.copyWith(presetKey: 'custom', customColors: cols);
+    });
+  }
+
   void _randomizeCustom() {
     HapticFeedback.lightImpact();
     final rng = math.Random();
@@ -379,11 +387,68 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
                   const Spacer(),
                   PressableScale(
                     haptic: true,
+                    onTap: _swapStops,
+                    child: Container(
+                      height: 28,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: dc.card,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            LucideIcons.arrowLeftRight,
+                            size: 13,
+                            color: dc.ink,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Swap',
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: dc.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  PressableScale(
+                    haptic: true,
                     onTap: _toggleThirdStop,
-                    child: Text(
-                      customStops.length >= 3 ? 'Remove 3rd stop' : '+ Add 3rd stop',
-                      style: AppTypography.caption(dc.ink).copyWith(
-                        fontWeight: FontWeight.w500,
+                    child: Container(
+                      height: 28,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: dc.card,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            customStops.length >= 3
+                                ? LucideIcons.minus
+                                : LucideIcons.plus,
+                            size: 13,
+                            color: dc.ink,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            customStops.length >= 3 ? '3rd' : 'Stop',
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: dc.ink,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -395,170 +460,234 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Stop chips
-                    Row(
-                      children: [
-                        for (var i = 0; i < customStops.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: PressableScale(
+                    // Interactive gradient bar with tappable stop knobs
+                    Container(
+                      height: 52,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: customStops,
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(
+                          color: dc.hairline.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          for (var i = 0; i < customStops.length; i++)
+                            PressableScale(
                               haptic: true,
+                              pressedScale: 0.9,
                               onTap: () => setState(() => _activeStop = i),
-                              child: Container(
-                                height: 40,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 10),
+                              child: AnimatedContainer(
+                                duration: AppMotion.fast,
+                                curve: AppMotion.easeOut,
+                                width: _activeStop == i ? 36 : 28,
+                                height: _activeStop == i ? 36 : 28,
+                                alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: dc.cardMuted,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: _activeStop == i
-                                      ? Border.all(color: dc.ink, width: 1.5)
-                                      : null,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Container(
-                                      width: 18,
-                                      height: 18,
-                                      decoration: BoxDecoration(
-                                        color: customStops[i],
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: dc.hairline),
+                                  color: customStops[i],
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: _activeStop == i ? 3.0 : 2.0,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: _activeStop == i ? 0.22 : 0.10,
                                       ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'Color ${i + 1}',
-                                      style: TextStyle(
-                                        fontFamily: AppTypography.family,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                        color: dc.ink,
-                                      ),
+                                      blurRadius: _activeStop == i ? 8 : 4,
+                                      offset: const Offset(0, 2),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-
-                    // Swatch grid for active stop
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final c in kCustomGradientSwatches)
-                          PressableScale(
-                            haptic: true,
-                            pressedScale: 0.9,
-                            onTap: () => _setCustomColor(c),
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: c,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: customStops[_activeStop.clamp(
-                                            0,
-                                            customStops.length - 1,
-                                          )]
-                                              .toARGB32() ==
-                                          c.toARGB32()
-                                      ? dc.ink
-                                      : dc.hairline,
-                                  width: customStops[_activeStop.clamp(
-                                            0,
-                                            customStops.length - 1,
-                                          )]
-                                              .toARGB32() ==
-                                          c.toARGB32()
-                                      ? 2.2
-                                      : 1,
+                                child: Text(
+                                  '${i + 1}',
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.family,
+                                    fontSize: _activeStop == i ? 12 : 10,
+                                    fontWeight: FontWeight.w700,
+                                    color:
+                                        customStops[i].computeLuminance() < 0.45
+                                            ? Colors.white
+                                            : const Color(0xFF0A0A0A),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
 
-                    // Angle selector
+                    // Balanced 3×6 swatch grid (18 colors, zero orphans)
+                    Builder(
+                      builder: (_) {
+                        final palette =
+                            kCustomGradientSwatches.take(18).toList();
+                        final activeColor = customStops[
+                            _activeStop.clamp(0, customStops.length - 1)];
+                        return GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 6,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 1.0,
+                          ),
+                          itemCount: palette.length,
+                          itemBuilder: (_, idx) {
+                            final c = palette[idx];
+                            final selected =
+                                activeColor.toARGB32() == c.toARGB32();
+                            final checkColor = c.computeLuminance() < 0.45
+                                ? Colors.white
+                                : const Color(0xFF0A0A0A);
+                            return PressableScale(
+                              haptic: true,
+                              pressedScale: 0.9,
+                              onTap: () => _setCustomColor(c),
+                              child: AnimatedContainer(
+                                duration: AppMotion.fast,
+                                curve: AppMotion.easeOut,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: c,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: selected ? dc.ink : dc.hairline,
+                                    width: selected ? 2.2 : 1,
+                                  ),
+                                ),
+                                child: selected
+                                    ? Icon(
+                                        LucideIcons.check,
+                                        size: 16,
+                                        color: checkColor,
+                                      )
+                                    : null,
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Direction row (sleek segmented capsule + minimal angle readout)
                     Row(
                       children: [
                         Text(
-                          'Angle',
+                          'Direction',
                           style: AppTypography.caption(dc.textSecondary),
                         ),
                         const Spacer(),
-                        Text(
-                          '${_current.angleDeg.round()}°',
-                          style: AppTypography.caption(dc.ink).copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: dc.cardMuted,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${_current.angleDeg.round()}°',
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: dc.ink,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      children: [
-                        for (final a in const [0.0, 45.0, 90.0, 135.0, 180.0]) ...[
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 6),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      height: 40,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: dc.cardMuted,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          for (final d in const [
+                            (angle: 0.0, icon: LucideIcons.arrowRight),
+                            (angle: 45.0, icon: LucideIcons.arrowDownRight),
+                            (angle: 90.0, icon: LucideIcons.arrowDown),
+                            (angle: 135.0, icon: LucideIcons.arrowDownLeft),
+                            (angle: 225.0, icon: LucideIcons.arrowUpLeft),
+                            (angle: 315.0, icon: LucideIcons.arrowUpRight),
+                          ])
+                            Expanded(
                               child: PressableScale(
                                 haptic: true,
                                 onTap: () => setState(() {
                                   _current = _current.copyWith(
                                     presetKey: 'custom',
-                                    angleDeg: a,
+                                    angleDeg: d.angle,
                                   );
                                 }),
-                                child: Container(
-                                  height: 32,
+                                child: AnimatedContainer(
+                                  duration: AppMotion.fast,
+                                  curve: AppMotion.easeOut,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: _current.angleDeg.round() == a.round()
-                                        ? dc.black
-                                        : dc.cardMuted,
+                                    color: _current.angleDeg.round() ==
+                                            d.angle.round()
+                                        ? dc.card
+                                        : Colors.transparent,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Text(
-                                    '${a.round()}°',
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.family,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color:
-                                          _current.angleDeg.round() == a.round()
-                                              ? dc.onBlack
-                                              : dc.ink,
-                                    ),
+                                  child: Icon(
+                                    d.icon,
+                                    size: 16,
+                                    color: _current.angleDeg.round() ==
+                                            d.angle.round()
+                                        ? dc.ink
+                                        : dc.textSecondary,
                                   ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
-                      ],
+                      ),
                     ),
-                    Slider(
-                      value: _current.angleDeg.clamp(0, 360),
-                      min: 0,
-                      max: 360,
-                      activeColor: dc.ink,
-                      inactiveColor: dc.hairline,
-                      onChanged: (v) => setState(() {
-                        _current = _current.copyWith(
-                          presetKey: 'custom',
-                          angleDeg: v,
-                        );
-                      }),
+                    const SizedBox(height: AppSpacing.sm),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        activeTrackColor: dc.ink,
+                        inactiveTrackColor: dc.cardMuted,
+                        thumbColor: dc.ink,
+                        overlayShape: SliderComponentShape.noOverlay,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 7,
+                        ),
+                      ),
+                      child: Slider(
+                        value: _current.angleDeg.clamp(0, 360),
+                        min: 0,
+                        max: 360,
+                        onChanged: (v) => setState(() {
+                          _current = _current.copyWith(
+                            presetKey: 'custom',
+                            angleDeg: v,
+                          );
+                        }),
+                      ),
                     ),
                   ],
                 ),
