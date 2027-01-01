@@ -8,6 +8,7 @@ import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/presets.dart';
 import '../event_editor/add_edit_event_sheet.dart';
+import 'widget_preview_mockup.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key, this.initialPage = 0});
@@ -92,15 +93,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     for (var i = 0; i < 5; i++)
-                      Container(
-                        width: 6,
+                      AnimatedContainer(
+                        duration: AppMotion.fast,
+                        width: i == _page ? 18 : 6,
                         height: 6,
                         margin: const EdgeInsetsDirectional.only(
-                          end: AppSpacing.sm,
+                          end: 6,
                         ),
                         decoration: BoxDecoration(
                           color: i <= _page ? dc.ink : dc.track,
-                          shape: BoxShape.circle,
+                          borderRadius: AppRadii.pillRadius,
                         ),
                       ),
                     const Spacer(),
@@ -345,61 +347,51 @@ class _Slide4 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
-    return _SlideFrame(
-      visual: Container(
-        width: 210,
-        height: 290,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: dc.canvas,
-          borderRadius: BorderRadius.circular(32),
-          border: Border.all(color: dc.ink, width: 1.5),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 48,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: dc.track,
-                  borderRadius: AppRadii.pillRadius,
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.xl),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: AppSpacing.md),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 360),
+                    child: const WidgetPreviewMockup(),
+                  ),
                 ),
-              ),
+                const SizedBox(height: AppSpacing.xl),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your dates, on your home screen',
+                      style: TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.6,
+                        height: 1.15,
+                        color: dc.ink,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Add a widget for any countdown or streak. It updates itself at midnight, no need to open the app.',
+                      style: AppTypography.body(dc.textSecondary),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.lg),
-            HeroMeshContainer(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text('Japan trip', style: AppTypography.caption(DayCountTokens.heroInk)),
-                  ),
-                  Text('14', style: AppTypography.numberM(DayCountTokens.heroInk)),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            RefCard(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('42', style: AppTypography.numberM(dc.ink)),
-                  Text(
-                    'days since',
-                    style: AppTypography.caption(dc.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      headline: 'Your dates, on your home screen.',
-      body:
-          'Add a free widget and see your countdowns without opening the app. Every widget is free.',
+          ),
+        );
+      },
     );
   }
 }
