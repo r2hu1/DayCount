@@ -294,14 +294,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.screen)),
 
-          // Filter row with leading 36dp circular search button that expands full width.
+          // Filter row with leading 36dp circular search + grid/list toggle buttons.
           SliverToBoxAdapter(
             child: _HomeFilterSearchRow(
               labels: tabLabels,
               selectedIndex: safeTabIndex,
               searchOpen: _searchOpen,
+              isGridLayout: settings.isGridLayout,
               searchController: _searchController,
               onSelectTab: (i) => setState(() => _selectedTabIndex = i),
+              onToggleLayout: () => ref
+                  .read(dayCountActionsProvider)
+                  .setSetting('isGridLayout', (!settings.isGridLayout).toString()),
               onOpenSearch: () => setState(() => _searchOpen = true),
               onCloseSearch: () {
                 _searchController.clear();
@@ -423,8 +427,10 @@ class _HomeFilterSearchRow extends StatelessWidget {
     required this.labels,
     required this.selectedIndex,
     required this.searchOpen,
+    required this.isGridLayout,
     required this.searchController,
     required this.onSelectTab,
+    required this.onToggleLayout,
     required this.onOpenSearch,
     required this.onCloseSearch,
     required this.onQueryChanged,
@@ -433,8 +439,10 @@ class _HomeFilterSearchRow extends StatelessWidget {
   final List<String> labels;
   final int selectedIndex;
   final bool searchOpen;
+  final bool isGridLayout;
   final TextEditingController searchController;
   final ValueChanged<int> onSelectTab;
+  final VoidCallback onToggleLayout;
   final VoidCallback onOpenSearch;
   final VoidCallback onCloseSearch;
   final ValueChanged<String> onQueryChanged;
@@ -466,7 +474,7 @@ class _HomeFilterSearchRow extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.screen,
                   ),
-                  itemCount: labels.length + 1,
+                  itemCount: labels.length + 2,
                   separatorBuilder: (_, _) =>
                       const SizedBox(width: AppSpacing.sm),
                   itemBuilder: (_, idx) {
@@ -495,7 +503,36 @@ class _HomeFilterSearchRow extends StatelessWidget {
                         ),
                       );
                     }
-                    final tabIdx = idx - 1;
+                    if (idx == 1) {
+                      return Semantics(
+                        button: true,
+                        label: isGridLayout
+                            ? 'Switch to list view'
+                            : 'Switch to grid view',
+                        child: PressableScale(
+                          haptic: true,
+                          pressedScale: 0.94,
+                          onTap: onToggleLayout,
+                          child: Container(
+                            width: pillHeight,
+                            height: pillHeight,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: dc.card,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              isGridLayout
+                                  ? LucideIcons.list
+                                  : LucideIcons.layoutGrid,
+                              size: 18,
+                              color: dc.ink,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    final tabIdx = idx - 2;
                     final selected = tabIdx == selectedIndex;
                     return PressableScale(
                       haptic: true,
