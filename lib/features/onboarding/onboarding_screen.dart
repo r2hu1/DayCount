@@ -194,62 +194,120 @@ class _SlideFrame extends StatelessWidget {
   }
 }
 
-class _Slide1 extends StatelessWidget {
+class _Slide1 extends StatefulWidget {
   const _Slide1();
+
+  @override
+  State<_Slide1> createState() => _Slide1State();
+}
+
+class _Slide1State extends State<_Slide1> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1.0;
+    } else if (_controller.status == AnimationStatus.dismissed) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double _t(double begin, double end) => Curves.easeOutCubic.transform(
+        ((_controller.value - begin) / (end - begin)).clamp(0.0, 1.0),
+      );
 
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
     return _SlideFrame(
-      visual: SizedBox(
-        width: 260,
-        height: 210,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Transform.rotate(
-                angle: 0.06,
-                child: RefCard(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text('42', style: AppTypography.gridCount(dc.ink)),
-                      const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        'days since',
-                        style: AppTypography.unitSmall(dc.textTertiary),
+      visual: AnimatedBuilder(
+        animation: _controller,
+        builder: (_, _) {
+          final backT = _t(0.18, 0.85);
+          final frontT = _t(0.0, 0.65);
+          return SizedBox(
+            width: 260,
+            height: 210,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Opacity(
+                    opacity: backT,
+                    child: Transform.translate(
+                      offset: Offset(12 * (1 - backT), 18 * (1 - backT)),
+                      child: Transform.rotate(
+                        angle: 0.06 * backT,
+                        child: RefCard(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text('42', style: AppTypography.gridCount(dc.ink)),
+                              const SizedBox(width: AppSpacing.xs),
+                              Text(
+                                'days since',
+                                style: AppTypography.unitSmall(dc.textTertiary),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              top: 12,
-              child: RefCard(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text('14', style: AppTypography.displayXL(dc.ink)),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      'days',
-                      style: AppTypography.unitHero(dc.textTertiary),
+                Positioned(
+                  left: 0,
+                  top: 12,
+                  child: Opacity(
+                    opacity: frontT,
+                    child: Transform.translate(
+                      offset: Offset(0, 16 * (1 - frontT)),
+                      child: Transform.scale(
+                        scale: 0.94 + 0.06 * frontT,
+                        child: RefCard(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text('14', style: AppTypography.displayXL(dc.ink)),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                'days',
+                                style: AppTypography.unitHero(dc.textTertiary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
       headline: 'Every date that matters, in one place.',
       body: "Count down to what's coming, and keep track of how long it's been.",
@@ -257,33 +315,99 @@ class _Slide1 extends StatelessWidget {
   }
 }
 
-class _Slide2 extends StatelessWidget {
+class _Slide2 extends StatefulWidget {
   const _Slide2();
 
   @override
+  State<_Slide2> createState() => _Slide2State();
+}
+
+class _Slide2State extends State<_Slide2> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1.0;
+    } else if (_controller.status == AnimationStatus.dismissed) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double _t(double begin, double end) => Curves.easeOutCubic.transform(
+        ((_controller.value - begin) / (end - begin)).clamp(0.0, 1.0),
+      );
+
+  @override
   Widget build(BuildContext context) {
-    final dc = context.dc;
     return _SlideFrame(
-      visual: HeroMeshContainer(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Japan trip', style: AppTypography.titleHero(DayCountTokens.heroInk)),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text('14', style: AppTypography.heroCount(DayCountTokens.heroInk)),
-                const SizedBox(width: AppSpacing.sm),
-                Text('days', style: AppTypography.unitHero(DayCountTokens.heroSecondary)),
-              ],
+      visual: AnimatedBuilder(
+        animation: _controller,
+        builder: (_, _) {
+          final cardT = _t(0.0, 0.38);
+          final numT = _t(0.15, 0.85);
+          final tickT = _t(0.32, 1.0);
+          final count = (14 * numT).round();
+          return Opacity(
+            opacity: cardT,
+            child: Transform.translate(
+              offset: Offset(0, 16 * (1 - cardT)),
+              child: Transform.scale(
+                scale: 0.95 + 0.05 * cardT,
+                child: HeroMeshContainer(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Japan trip',
+                        style: AppTypography.titleHero(DayCountTokens.heroInk),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '$count',
+                            style: AppTypography.heroCount(
+                              DayCountTokens.heroInk,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            'days',
+                            style: AppTypography.unitHero(
+                              DayCountTokens.heroSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      TickProgressBar(progress: 0.62 * tickT, tickCount: 24),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            const TickProgressBar(progress: 0.62, tickCount: 24),
-          ],
-        ),
+          );
+        },
       ),
       headline: 'See how soon it is.',
       body: 'Exams, trips, birthdays, weddings. Watch the days tick down.',
@@ -291,42 +415,114 @@ class _Slide2 extends StatelessWidget {
   }
 }
 
-class _Slide3 extends StatelessWidget {
+class _Slide3 extends StatefulWidget {
   const _Slide3();
+
+  @override
+  State<_Slide3> createState() => _Slide3State();
+}
+
+class _Slide3State extends State<_Slide3> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1.0;
+    } else if (_controller.status == AnimationStatus.dismissed) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double _t(double begin, double end) => Curves.easeOutCubic.transform(
+        ((_controller.value - begin) / (end - begin)).clamp(0.0, 1.0),
+      );
 
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
     return _SlideFrame(
-      visual: RefCard(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const RingProgress(progress: 0.46, size: 36),
-                const SizedBox(width: AppSpacing.md),
-                Text('Bike serviced', style: AppTypography.titleHero(dc.ink)),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text('42', style: AppTypography.heroCount(dc.ink, sizeOverride: 48)),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  'days since',
-                  style: AppTypography.unitHero(dc.textTertiary),
+      visual: AnimatedBuilder(
+        animation: _controller,
+        builder: (_, _) {
+          final cardT = _t(0.0, 0.38);
+          final numT = _t(0.15, 0.85);
+          final lineT = _t(0.30, 1.0);
+          final count = (42 * numT).round();
+          return Opacity(
+            opacity: cardT,
+            child: Transform.translate(
+              offset: Offset(0, 16 * (1 - cardT)),
+              child: Transform.scale(
+                scale: 0.95 + 0.05 * cardT,
+                child: RefCard(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          RingProgress(progress: 0.46 * lineT, size: 36),
+                          const SizedBox(width: AppSpacing.md),
+                          Text(
+                            'Bike serviced',
+                            style: AppTypography.titleHero(dc.ink),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '$count',
+                            style: AppTypography.heroCount(
+                              dc.ink,
+                              sizeOverride: 48,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            'days since',
+                            style: AppTypography.unitHero(dc.textTertiary),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      ClipRect(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          widthFactor: lineT.clamp(0.01, 1.0),
+                          child: const SparklineChart(
+                            values: [30, 58, 45, 72, 42],
+                            height: 72,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            const SparklineChart(values: [30, 58, 45, 72, 42], height: 72),
-          ],
-        ),
+          );
+        },
       ),
       headline: "See how long it's been.",
       body:
