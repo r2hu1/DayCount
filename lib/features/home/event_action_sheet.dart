@@ -170,7 +170,7 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 decoration: BoxDecoration(
-                  color: dc.canvas,
+                  color: _confirmingDelete ? dc.card : dc.canvas,
                   borderRadius: BorderRadius.circular(28),
                 ),
                 child: SingleChildScrollView(
@@ -248,11 +248,11 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                                     height: 44,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: iconBg,
+                                      color: iconBg.toARGB32() ==
+                                              dc.card.toARGB32()
+                                          ? dc.cardMuted
+                                          : iconBg,
                                       shape: BoxShape.circle,
-                                      border: e.colorKey == 'white'
-                                          ? Border.all(color: dc.hairline)
-                                          : null,
                                     ),
                                     child: AppIcon(
                                       e.icon,
@@ -779,12 +779,8 @@ class _DeleteConfirmation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: dc.card,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
