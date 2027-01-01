@@ -11,6 +11,7 @@ import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../categories/category_manager_screen.dart';
 import '../widget_gallery/widget_gallery_screen.dart';
+import 'archived_screen.dart';
 import 'recently_deleted_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -339,6 +340,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         title: 'Import backup',
                         subtitle: 'Restore from a JSON backup file.',
                         onTap: _importJson,
+                      ),
+                      const RefHairline(),
+                      _NavRow(
+                        icon: LucideIcons.archive,
+                        title: 'Archived',
+                        subtitle: 'Hidden from Home',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ArchivedScreen(),
+                          ),
+                        ),
                       ),
                       const RefHairline(),
                       _NavRow(
