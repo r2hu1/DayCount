@@ -10,23 +10,90 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
+import '../../core/design_system/app_icons.dart';
+import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
 import '../event_editor/add_edit_event_sheet.dart';
 import '../home/event_action_sheet.dart';
+import '../widget_gallery/widget_gallery_screen.dart';
+import 'custom_date_picker_sheet.dart';
 import 'reset_sheet.dart';
 import 'share_card_sheet.dart';
 
-const _kUnitTabs = [
+const _kSinceUnitTabs = [
   (unit: DisplayUnit.days, label: 'Days'),
   (unit: DisplayUnit.weeksAndDays, label: 'Weeks'),
   (unit: DisplayUnit.monthsAndDays, label: 'Months'),
-  (unit: DisplayUnit.yearsMonthsDays, label: 'Y/M/D'),
-  (unit: DisplayUnit.businessDays, label: 'Workdays'),
+  (unit: DisplayUnit.yearsMonthsDays, label: 'Full'),
   (unit: DisplayUnit.liveHMS, label: 'Live'),
 ];
+
+const _kUntilUnitTabs = [
+  (unit: DisplayUnit.days, label: 'Days'),
+  (unit: DisplayUnit.weeksAndDays, label: 'Weeks'),
+  (unit: DisplayUnit.monthsAndDays, label: 'Months'),
+  (unit: DisplayUnit.businessDays, label: 'Workdays'),
+  (unit: DisplayUnit.yearsMonthsDays, label: 'Full'),
+  (unit: DisplayUnit.liveHMS, label: 'Live'),
+];
+
+const _kMilestoneLadder = [1, 3, 7, 14, 30, 60, 90, 180, 365];
+
+String _milestoneLabel(int days) {
+  return switch (days) {
+    1 => '1 day',
+    3 => '3 days',
+    7 => '1 week',
+    14 => '2 weeks',
+    30 => '1 month',
+    60 => '2 months',
+    90 => '3 months',
+    180 => '6 months',
+    365 => '1 year',
+    _ => days % 365 == 0 ? '${days ~/ 365} years' : '$days days',
+  };
+}
+
+String _shortBadgeLabel(int days) {
+  return switch (days) {
+    7 => '1w',
+    14 => '2w',
+    30 => '1m',
+    60 => '2m',
+    90 => '3m',
+    180 => '6m',
+    365 => '1y',
+    _ => '${days}d',
+  };
+}
+
+({int nextDays, int prevDays}) _computeNextMilestone(int currentDays) {
+  var prev = 0;
+  for (final m in _kMilestoneLadder) {
+    if (currentDays < m) return (nextDays: m, prevDays: prev);
+    prev = m;
+  }
+  final nextYear = ((currentDays ~/ 365) + 1) * 365;
+  final prevYear = (currentDays ~/ 365) * 365;
+  return (nextDays: nextYear, prevDays: prevYear);
+}
+
+String _formatReminderSummary(List<int> offsets) {
+  if (offsets.isEmpty) return 'Off';
+  final sorted = [...offsets]..sort();
+  String label(int d) => switch (d) {
+        0 => 'On the day',
+        1 => '1 day before',
+        3 => '3 days before',
+        7 => '1 week before',
+        30 => '1 month before',
+        _ => '$d days before',
+      };
+  return sorted.map(label).join(', ');
+}
 
 class EventDetailScreen extends ConsumerStatefulWidget {
   const EventDetailScreen({super.key, required this.eventId});
@@ -42,6 +109,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
   DisplayUnit? _activeUnit;
   Timer? _liveTimer;
   DateTime _now = DateTime.now();
+  bool _showAllHistory = false;
 
   @override
   void initState() {
@@ -79,17 +147,28 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     }
   }
 
-  void _selectUnit(DisplayUnit next) {
+  Future<void> _selectUnit(DayEvent event, DisplayUnit next) async {
     HapticFeedback.selectionClick();
     setState(() {
       _activeUnit = next;
       _now = DateTime.now();
     });
     _syncTimerState();
+    await ref.read(dayCountActionsProvider).updateEventFields(
+          event.id,
+          DayEventsCompanion(
+            displayUnit: Value(next),
+            updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
   }
 
-  Future<void> _handleReset(DayEvent event) async {
-    final res = await ResetSheet.show(context, title: event.title);
+  Future<void> _handleReset(DayEvent event, int currentCountDays) async {
+    final res = await ResetSheet.show(
+      context,
+      title: event.title,
+      currentStreakDays: currentCountDays,
+    );
     if (res == null || !mounted) return;
 
     final db = ref.read(databaseProvider);
@@ -97,7 +176,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     final oldTargetDate = event.targetDate;
     final oldUpdatedAt = event.updatedAt;
     final prevStart = LocalDate.parse(oldTargetDate);
-    final prevStreak = prevStart.daysUntil(res.resetDate).clamp(0, 999999);
+    final prevDays = prevStart.daysUntil(res.resetDate).clamp(0, 999999);
     final logId = kUuid.v4();
     final nowMs = DateTime.now().millisecondsSinceEpoch;
 
@@ -107,7 +186,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
         eventId: event.id,
         resetAt: nowMs,
         resetLocalDate: res.resetDate.toIsoString(),
-        previousStreakDays: prevStreak,
+        previousStreakDays: prevDays,
         note: Value(res.note),
       ),
     );
@@ -138,12 +217,38 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     );
   }
 
-  Future<void> _showOverflow(DayEvent event, EventCountResult result) {
-    return EventActionSheet.show(
-      context,
-      event: event,
-      settings: ref.read(appSettingsProvider),
+  Future<void> _toggleMilestoneAlerts(DayEvent event, bool enabled) async {
+    HapticFeedback.selectionClick();
+    final actions = ref.read(dayCountActionsProvider);
+    final nextOffsets = enabled ? [7, 30, 100, 365] : <int>[];
+    await actions.updateEventFields(
+      event.id,
+      DayEventsCompanion(
+        reminderOffsets: Value(nextOffsets.toString()),
+        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
     );
+  }
+
+  Future<void> _pickStartDate(DayEvent event, LocalDate current) async {
+    HapticFeedback.selectionClick();
+    final maxD = event.mode == EventMode.since
+        ? LocalDate.fromDateTime(DateTime.now())
+        : null;
+    final picked = await CustomDatePickerSheet.show(
+      context,
+      initialDate: current,
+      title: event.mode == EventMode.since ? 'Start date' : 'Target date',
+      maxDate: maxD,
+    );
+    if (picked == null) return;
+    await ref.read(dayCountActionsProvider).updateEventFields(
+          event.id,
+          DayEventsCompanion(
+            targetDate: Value(picked.toIsoString()),
+            updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
   }
 
   @override
@@ -154,8 +259,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     final logsAsync = ref.watch(resetLogsForEventProvider(widget.eventId));
 
     return eventAsync.when(
-      loading: () => const Scaffold(body: SizedBox.shrink()),
+      loading: () => Scaffold(
+        backgroundColor: dc.canvas,
+        body: const SizedBox.shrink(),
+      ),
       error: (err, _) => Scaffold(
+        backgroundColor: dc.canvas,
         body: Column(
           children: [
             RefTopBar(
@@ -171,6 +280,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
       data: (event) {
         if (event == null) {
           return Scaffold(
+            backgroundColor: dc.canvas,
             body: Column(
               children: [
                 RefTopBar(
@@ -211,7 +321,19 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
           targetMinutes: event.targetMinutes,
         );
 
-        final unit = _activeUnit ?? event.displayUnit;
+        final isSince = event.mode == EventMode.since;
+        final unitTabs = isSince ? _kSinceUnitTabs : _kUntilUnitTabs;
+        var unit = _activeUnit ?? event.displayUnit;
+        if (isSince && unit == DisplayUnit.businessDays) {
+          unit = DisplayUnit.days;
+        }
+        if (_activeUnit == null && unit == DisplayUnit.liveHMS) {
+          _activeUnit = DisplayUnit.liveHMS;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _syncTimerState();
+          });
+        }
+
         final liveDelta = unit == DisplayUnit.liveHMS
             ? DateMathEngine.liveDuration(
                 now: _now,
@@ -225,144 +347,417 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
           unit,
           liveDelta: liveDelta,
         );
-        final isToday = result.signedDaysDelta == 0 && unit == DisplayUnit.days;
 
         final logs = logsAsync.value ?? const <ResetLog>[];
-        final sinceStats = DateMathEngine.computeSinceStats(
-          today: LocalDate.fromDateTime(_now),
-          currentSinceDate: target,
-          resetDates:
-              logs.map((l) => LocalDate.parse(l.resetLocalDate)).toList(),
+        final resolvedDt = DateTime(
+          result.resolvedDate.year,
+          result.resolvedDate.month,
+          result.resolvedDate.day,
         );
+        final dateCaption = isSince
+            ? 'since ${DateFormat('EEE, d MMM y').format(resolvedDt)}'
+            : 'until ${DateFormat('EEE, d MMM y').format(resolvedDt)}';
 
-        final dateText = DateFormat('d MMM y · EEEE').format(
-          DateTime(
-            result.resolvedDate.year,
-            result.resolvedDate.month,
-            result.resolvedDate.day,
-          ),
-        );
-        final reminderCount =
-            AppDatabase.parseReminderOffsets(event.reminderOffsets).length;
-        final tabIdx = _kUnitTabs
-            .indexWhere((t) => t.unit == unit)
-            .clamp(0, _kUnitTabs.length - 1);
+        final reminderOffsets =
+            AppDatabase.parseReminderOffsets(event.reminderOffsets);
+        final milestoneAlertsEnabled = reminderOffsets.isNotEmpty;
+        final reminderSummary = _formatReminderSummary(reminderOffsets);
 
-        final sparkValues = [
-          ...logs.reversed.map((l) => l.previousStreakDays.toDouble()),
-          sinceStats.currentStreakDays.toDouble(),
-        ];
+        final customApp = ref.watch(allCardAppearancesProvider)[event.id];
+        final hasCustomGrad = customApp != null && !customApp.isNone;
+        final heroInk = hasCustomGrad
+            ? customApp.primaryInk
+            : DayCountTokens.heroInk;
+        final heroSub = hasCustomGrad
+            ? customApp.secondaryInk
+            : DayCountTokens.heroSecondary;
+        final chipBg = hasCustomGrad
+            ? customApp.iconCircleBg
+            : Colors.white.withValues(alpha: 0.85);
+        final chipFg = hasCustomGrad
+            ? customApp.iconCircleFg
+            : DayCountTokens.heroInk;
+
+        final isDayZeroSince =
+            isSince && result.absDays == 0 && unit == DisplayUnit.days;
+        final countNumeral = isDayZeroSince
+            ? 'Today'
+            : unit == DisplayUnit.days
+                ? NumberFormat.decimalPattern().format(result.absDays)
+                : formatted.primary;
+        final countUnit = isDayZeroSince
+            ? ''
+            : unit == DisplayUnit.days
+                ? (result.absDays == 1 ? 'day' : 'days')
+                : '';
 
         final countSize = switch (unit) {
-          DisplayUnit.liveHMS => 36.0,
-          DisplayUnit.yearsMonthsDays => 40.0,
-          DisplayUnit.monthsAndDays => 48.0,
-          DisplayUnit.weeksAndDays => 52.0,
-          _ => isToday ? 48.0 : 64.0,
+          DisplayUnit.liveHMS => 34.0,
+          DisplayUnit.yearsMonthsDays => 38.0,
+          DisplayUnit.monthsAndDays => 46.0,
+          DisplayUnit.weeksAndDays => 50.0,
+          _ => 72.0,
         };
 
+        final milestoneInfo = _computeNextMilestone(result.absDays);
+        final milestoneSpan =
+            (milestoneInfo.nextDays - milestoneInfo.prevDays).clamp(1, 999999);
+        final milestoneProgress =
+            ((result.absDays - milestoneInfo.prevDays) / milestoneSpan)
+                .clamp(0.0, 1.0);
+        final daysToMilestone =
+            (milestoneInfo.nextDays - result.absDays).clamp(0, 999999);
+
+        final visibleLogs = _showAllHistory ? logs : logs.take(5).toList();
+        final divColor =
+            dc.isDark ? const Color(0xFF2A2A2D) : const Color(0xFFEEEDF1);
+        final trackColor =
+            dc.isDark ? const Color(0xFF2A2A2D) : const Color(0xFFEEEDF1);
+        final topPad = MediaQuery.paddingOf(context).top;
+        final bottomPad = MediaQuery.paddingOf(context).bottom;
+
         return Scaffold(
+          backgroundColor: dc.canvas,
           body: Column(
             children: [
-              RefTopBar(
-                leading: CircleIconButton(
-                  icon: LucideIcons.chevronLeft,
-                  tooltip: 'Back',
-                  onTap: () => Navigator.of(context).pop(),
+              // Top bar: back chevron left, 3 × 40dp icon buttons right
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.screen - 8,
+                  topPad + 6,
+                  AppSpacing.screen - 6,
+                  6,
                 ),
-                title: event.title,
-                trailing: CircleIconButton(
-                  icon: LucideIcons.share,
-                  tooltip: 'Share',
-                  onTap: () => ShareCardSheet.show(
-                    context,
-                    event: event,
-                    result: result,
+                child: SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      CircleIconButton(
+                        icon: LucideIcons.chevronLeft,
+                        tooltip: 'Back',
+                        size: 40,
+                        iconSize: 22,
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
+                      const Spacer(),
+                      CircleIconButton(
+                        icon: LucideIcons.pencil,
+                        tooltip: 'Edit',
+                        size: 40,
+                        iconSize: 20,
+                        onTap: () => AddEditEventSheet.show(
+                          context,
+                          existingEvent: event,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      CircleIconButton(
+                        icon: LucideIcons.share,
+                        tooltip: 'Share',
+                        size: 40,
+                        iconSize: 20,
+                        onTap: () => ShareCardSheet.show(
+                          context,
+                          event: event,
+                          result: result,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      CircleIconButton(
+                        icon: LucideIcons.ellipsis,
+                        tooltip: 'More actions',
+                        size: 40,
+                        iconSize: 20,
+                        onTap: () => EventActionSheet.show(
+                          context,
+                          event: event,
+                          settings: settings,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
+
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
+                  padding: EdgeInsets.fromLTRB(
                     AppSpacing.screen,
-                    AppSpacing.sm,
+                    8,
                     AppSpacing.screen,
-                    AppSpacing.xxxl,
+                    bottomPad + 32,
                   ),
                   children: [
-                    Text(
-                      result.effectiveMode == EventMode.until
-                          ? 'Days left'
-                          : 'Days since',
-                      style: AppTypography.caption(dc.textSecondary),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    PressableScale(
-                      haptic: true,
-                      onTap: () => _selectUnit(
-                        DateMathEngine.nextDisplayUnit(
-                          unit,
-                          hasProgress: result.progress != null,
-                          includeLive: true,
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Flexible(
-                            child: RefRollingNumber(
-                              text: isToday ? 'Today' : formatted.primary,
-                              style: AppTypography.displayL(
-                                dc.ink,
-                                sizeOverride: countSize,
+                    // Hero card (honors custom Appearance gradient if set, else default pastel mesh)
+                    Builder(
+                      builder: (_) {
+                        final heroContent = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: chipBg,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: AppIcon(
+                                  event.icon,
+                                  size: 22,
+                                  color: chipFg,
+                                ),
                               ),
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.58),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  isSince ? 'Since' : 'Until',
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.family,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: heroInk,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            event.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.4,
+                              height: 1.15,
+                              color: heroInk,
                             ),
                           ),
-                          if (!isToday && unit == DisplayUnit.days) ...[
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(
-                              result.absDays == 1 ? 'day' : 'days',
-                              style: AppTypography.unitHero(dc.textTertiary),
+                          const SizedBox(height: 12),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 250),
+                                  transitionBuilder: (child, anim) =>
+                                      FadeTransition(
+                                    opacity: anim,
+                                    child: SlideTransition(
+                                      position: Tween<Offset>(
+                                        begin: const Offset(0, 0.25),
+                                        end: Offset.zero,
+                                      ).animate(anim),
+                                      child: child,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    countNumeral,
+                                    key: ValueKey('${unit.name}|$countNumeral'),
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.family,
+                                      fontSize: countSize,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.0,
+                                      letterSpacing: -2.0,
+                                      color: heroInk,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                if (countUnit.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    countUnit,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.family,
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w500,
+                                      color: heroSub,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                          ],
+                          ),
+                          const SizedBox(height: 6),
+                          // Tappable start/target date caption with subtle 12dp pencil
+                          PressableScale(
+                            haptic: true,
+                            onTap: () => _pickStartDate(event, target),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  dateCaption,
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.family,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w400,
+                                    color: heroSub,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Icon(
+                                  LucideIcons.pencil,
+                                  size: 12,
+                                  color: heroSub.withValues(alpha: 0.75),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+
+                          // Unit switcher segmented track inside hero
+                          Container(
+                            height: 36,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.50),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Row(
+                              children: [
+                                for (final t in unitTabs)
+                                  Expanded(
+                                    child: PressableScale(
+                                      haptic: true,
+                                      onTap: () => _selectUnit(event, t.unit),
+                                      child: AnimatedContainer(
+                                        duration: AppMotion.fast,
+                                        curve: AppMotion.easeOut,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: unit == t.unit
+                                              ? const Color(0xFF141316)
+                                              : Colors.transparent,
+                                          borderRadius:
+                                              BorderRadius.circular(15),
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                            ),
+                                            child: Text(
+                                              t.label,
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                fontFamily:
+                                                    AppTypography.family,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                                color: unit == t.unit
+                                                    ? Colors.white
+                                                    : heroInk,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ],
-                      ),
+                        );
+                        if (hasCustomGrad) {
+                          return Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              gradient: customApp.toGradient(),
+                              borderRadius: AppRadii.heroRadius,
+                            ),
+                            child: heroContent,
+                          );
+                        }
+                        return HeroMeshContainer(
+                          padding: const EdgeInsets.all(20),
+                          child: heroContent,
+                        );
+                      },
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      dateText,
-                      style: AppTypography.body(dc.textSecondary),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: 16),
 
-                    RefTextTabs(
-                      padding: EdgeInsets.zero,
-                      labels: _kUnitTabs.map((t) => t.label).toList(),
-                      selectedIndex: tabIdx,
-                      onSelected: (i) => _selectUnit(_kUnitTabs[i].unit),
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-
-                    // Progress visual
-                    if (result.effectiveMode == EventMode.since &&
-                        logs.isNotEmpty) ...[
+                    // Next milestone card (Since) OR Progress bar card (Until)
+                    if (isSince) ...[
                       RefCard(
+                        padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Streak history',
-                              style: AppTypography.caption(dc.textSecondary),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Next milestone: ${_milestoneLabel(milestoneInfo.nextDays)}',
+                                    style: AppTypography.titleRow(dc.ink),
+                                  ),
+                                ),
+                                Text(
+                                  '$daysToMilestone ${daysToMilestone == 1 ? 'day' : 'days'} to go',
+                                  style: AppTypography.caption(dc.textSecondary),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: AppSpacing.sm),
-                            SparklineChart(values: sparkValues, height: 110),
+                            const SizedBox(height: 12),
+                            LayoutBuilder(
+                              builder: (_, constraints) {
+                                final count =
+                                    ((constraints.maxWidth + 3) / 7).floor().clamp(1, 80);
+                                return TickProgressBar(
+                                  progress: milestoneProgress,
+                                  tickCount: count,
+                                  height: 14,
+                                  filledColor: DayCountTokens.heroMint,
+                                  emptyColor: trackColor,
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                            Row(
+                              children: [
+                                for (var i = 0; i < 5; i++) ...[
+                                  if (i > 0) const SizedBox(width: 6),
+                                  Expanded(
+                                    child: _MilestoneBadge(
+                                      label: _shortBadgeLabel(
+                                        _kMilestoneLadder[i],
+                                      ),
+                                      earned:
+                                          result.absDays >= _kMilestoneLadder[i],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: 16),
                     ] else if (result.progress != null) ...[
                       RefCard(
+                        padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -370,7 +765,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               children: [
                                 Text(
                                   'Progress',
-                                  style: AppTypography.caption(dc.textSecondary),
+                                  style: AppTypography.titleRow(dc.ink),
                                 ),
                                 const Spacer(),
                                 Text(
@@ -379,189 +774,209 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                                 ),
                               ],
                             ),
-                            const SizedBox(height: AppSpacing.md),
-                            ThinProgressBar(progress: result.progress!),
+                            const SizedBox(height: 12),
+                            LayoutBuilder(
+                              builder: (_, constraints) {
+                                final count =
+                                    ((constraints.maxWidth + 3) / 7).floor().clamp(1, 80);
+                                return TickProgressBar(
+                                  progress: result.progress!.clamp(0.0, 1.0),
+                                  tickCount: count,
+                                  height: 14,
+                                  filledColor: DayCountTokens.heroLavender,
+                                  emptyColor: trackColor,
+                                );
+                              },
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: 16),
                     ],
 
-                    // 3 Stat Tiles (§6.2)
-                    Row(
-                      children: result.effectiveMode == EventMode.since
-                          ? [
-                              _StatTile(
-                                label: 'Current',
-                                value: '${sinceStats.currentStreakDays}',
-                                suffix: 'd',
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              _StatTile(
-                                label: 'Longest',
-                                value: '${sinceStats.longestStreakDays}',
-                                suffix: 'd',
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              _StatTile(
-                                label: 'Avg gap',
-                                value: sinceStats.averageGapDays == null
-                                    ? '—'
-                                    : '${sinceStats.averageGapDays!.round()}',
-                                suffix: sinceStats.averageGapDays == null ? '' : 'd',
-                              ),
-                            ]
-                          : [
-                              _StatTile(
-                                label: 'Started',
-                                value: start == null
-                                    ? '—'
-                                    : DateFormat('d MMM').format(
-                                        DateTime(start.year, start.month, start.day),
-                                      ),
-                                suffix: '',
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              _StatTile(
-                                label: 'Progress',
-                                value: result.progress == null
-                                    ? '—'
-                                    : '${(result.progress! * 100).round()}%',
-                                suffix: '',
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              _StatTile(
-                                label: 'Workdays',
-                                value: '${result.businessDays}',
-                                suffix: 'd',
-                              ),
-                            ],
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-
-                    // Detail white row cards
-                    _RowCard(
-                      icon: LucideIcons.repeat,
-                      label: 'Repeat',
-                      value: event.repeatFrequency.label,
-                      onTap: () => AddEditEventSheet.show(
-                        context,
-                        existingEvent: event,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _RowCard(
-                      icon: LucideIcons.bell,
-                      label: 'Reminders',
-                      value: reminderCount == 0 ? 'Off' : '$reminderCount active',
-                      onTap: () => AddEditEventSheet.show(
-                        context,
-                        existingEvent: event,
-                      ),
-                    ),
-                    if (event.notes.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      _RowCard(
-                        icon: LucideIcons.fileText,
-                        label: 'Notes',
-                        value: event.notes,
-                        onTap: () => AddEditEventSheet.show(
-                          context,
-                          existingEvent: event,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.md),
-                    _RowCard(
-                      icon: LucideIcons.moreHorizontal,
-                      label: 'More actions',
-                      value: 'Edit, pin, widget, delete',
-                      onTap: () => _showOverflow(event, result),
-                    ),
-
-                    if (result.effectiveMode == EventMode.since) ...[
-                      const SizedBox(height: AppSpacing.xl),
-                      PrimaryPillButton(
-                        label: 'Reset counter',
-                        icon: LucideIcons.rotateCcw,
-                        onPressed: () => _handleReset(event),
-                      ),
-                      if (logs.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xl),
-                        Text(
-                          'Reset history',
-                          style: AppTypography.caption(dc.textSecondary),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        RefCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: AppSpacing.sm,
-                          ),
-                          child: Column(
-                            children: [
-                              for (var i = 0; i < logs.length; i++) ...[
-                                if (i > 0) const RefHairline(),
-                                Builder(
-                                  builder: (_) {
-                                    final log = logs[i];
-                                    final d = LocalDate.parse(log.resetLocalDate);
-                                    final logDate = DateFormat('d MMM y').format(
-                                      DateTime(d.year, d.month, d.day),
-                                    );
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: AppSpacing.md,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  logDate,
-                                                  style: AppTypography.titleRow(
-                                                    dc.ink,
-                                                  ),
-                                                ),
-                                                if (log.note.isNotEmpty)
-                                                  Text(
-                                                    log.note,
-                                                    style: AppTypography.caption(
-                                                      dc.textSecondary,
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
+                    // Reminders card (date/milestone based, NOT daily habits)
+                    RefCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        children: [
+                          if (isSince) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.bell,
+                                    size: 18,
+                                    color: dc.ink,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Milestone alerts',
+                                          style: AppTypography.titleRow(dc.ink),
+                                        ),
+                                        Text(
+                                          '7, 30, 100, 365 days & yearly',
+                                          style: AppTypography.caption(
+                                            dc.textSecondary,
                                           ),
-                                          Text(
-                                            '${log.previousStreakDays}d',
-                                            style: AppTypography.caption(
-                                              dc.textSecondary,
-                                            ),
-                                          ),
-                                          const SizedBox(width: AppSpacing.sm),
-                                          CircleIconButton(
-                                            icon: LucideIcons.trash2,
-                                            size: 36,
-                                            iconSize: 16,
-                                            color: dc.textSecondary,
-                                            onTap: () => ref
-                                                .read(databaseProvider)
-                                                .deleteResetLog(log.id),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  RefToggle(
+                                    value: milestoneAlertsEnabled,
+                                    onChanged: (v) =>
+                                        _toggleMilestoneAlerts(event, v),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(height: 1, color: divColor),
+                          ] else ...[
+                            _GroupedRow(
+                              icon: LucideIcons.repeat,
+                              label: 'Repeat',
+                              value: event.repeatFrequency.label,
+                              onTap: () => AddEditEventSheet.show(
+                                context,
+                                existingEvent: event,
+                              ),
+                            ),
+                            Container(height: 1, color: divColor),
+                            _GroupedRow(
+                              icon: LucideIcons.bell,
+                              label: 'Reminders',
+                              value: reminderSummary,
+                              onTap: () => AddEditEventSheet.show(
+                                context,
+                                existingEvent: event,
+                              ),
+                            ),
+                            Container(height: 1, color: divColor),
+                          ],
+                          _GroupedRow(
+                            icon: LucideIcons.layoutGrid,
+                            label: 'Add to home screen',
+                            value: '',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => WidgetGalleryScreen(
+                                  initialEventId: event.id,
                                 ),
-                              ],
+                              ),
+                            ),
+                          ),
+                          if (event.notes.isNotEmpty) ...[
+                            Container(height: 1, color: divColor),
+                            _GroupedRow(
+                              icon: LucideIcons.fileText,
+                              label: 'Notes',
+                              value: event.notes,
+                              onTap: () => AddEditEventSheet.show(
+                                context,
+                                existingEvent: event,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+
+                    // Past counts list (Since only, shown only when >= 1 reset exists)
+                    if (isSince && logs.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      RefCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Text(
+                                'Past counts',
+                                style: AppTypography.titleRow(dc.ink),
+                              ),
+                            ),
+                            for (var i = 0; i < visibleLogs.length; i++) ...[
+                              Container(height: 1, color: divColor),
+                              _PastCountRow(log: visibleLogs[i]),
+                            ],
+                            if (logs.length > 5) ...[
+                              Container(height: 1, color: divColor),
+                              PressableScale(
+                                onTap: () => setState(
+                                  () => _showAllHistory = !_showAllHistory,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      _showAllHistory
+                                          ? 'Show less'
+                                          : 'Show all (${logs.length})',
+                                      style: AppTypography.caption(dc.ink)
+                                          .copyWith(
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+
+                    // Quiet outlined Reset pill at the bottom (Since only)
+                    if (isSince) ...[
+                      const SizedBox(height: 24),
+                      PressableScale(
+                        haptic: true,
+                        onTap: () => _handleReset(event, result.absDays),
+                        child: Container(
+                          height: 48,
+                          width: double.infinity,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: dc.ink.withValues(alpha: 0.15),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                LucideIcons.rotateCcw,
+                                size: 16,
+                                color: dc.ink,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'I slipped, reset',
+                                style: TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: dc.ink,
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ],
                   ],
                 ),
@@ -574,66 +989,101 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
   }
 }
 
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.label,
-    required this.value,
-    required this.suffix,
-  });
+class _MilestoneBadge extends StatelessWidget {
+  const _MilestoneBadge({required this.label, required this.earned});
 
   final String label;
-  final String value;
-  final String suffix;
+  final bool earned;
 
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: dc.card,
-          borderRadius: AppRadii.cardRadius,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption(dc.textSecondary),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: earned ? DayCountTokens.heroMint : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        border: earned ? null : Border.all(color: dc.hairline, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (earned) ...[
+            const Icon(
+              LucideIcons.check,
+              size: 11,
+              color: DayCountTokens.heroInk,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Flexible(
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.numberM(dc.ink).copyWith(
-                      fontSize: value.length > 4 ? 18 : 26,
-                    ),
-                  ),
-                ),
-                if (suffix.isNotEmpty) ...[
-                  const SizedBox(width: 2),
-                  Text(suffix, style: AppTypography.unitSmall(dc.textTertiary)),
-                ],
-              ],
-            ),
+            const SizedBox(width: 3),
           ],
-        ),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: AppTypography.family,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: earned ? DayCountTokens.heroInk : dc.textSecondary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _RowCard extends StatelessWidget {
-  const _RowCard({
+class _PastCountRow extends StatelessWidget {
+  const _PastCountRow({required this.log});
+
+  final ResetLog log;
+
+  @override
+  Widget build(BuildContext context) {
+    final dc = context.dc;
+    final endLocal = LocalDate.parse(log.resetLocalDate);
+    final endDt = DateTime(endLocal.year, endLocal.month, endLocal.day);
+    final startDt = endDt.subtract(Duration(days: log.previousStreakDays));
+    final rangeStr =
+        '${DateFormat('d MMM').format(startDt)} – ${DateFormat('d MMM y').format(endDt)}';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '${log.previousStreakDays} ${log.previousStreakDays == 1 ? 'day' : 'days'}',
+                style: AppTypography.titleRow(dc.ink).copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const Spacer(),
+              Text(
+                rangeStr,
+                style: AppTypography.caption(dc.textSecondary),
+              ),
+            ],
+          ),
+          if (log.note.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              log.note,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.caption(dc.textSecondary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _GroupedRow extends StatelessWidget {
+  const _GroupedRow({
     required this.icon,
     required this.label,
     required this.value,
@@ -648,43 +1098,47 @@ class _RowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
-    return RefCard(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
+    return PressableScale(
       onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: dc.cardMuted,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 18, color: dc.ink),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppTypography.caption(dc.textSecondary)),
-                Text(
-                  value,
-                  maxLines: 2,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: dc.ink),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.titleRow(dc.ink),
                 ),
+              ),
+              if (value.isNotEmpty) ...[
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: AppTypography.caption(dc.textSecondary),
+                  ),
+                ),
               ],
-            ),
+              const SizedBox(width: 6),
+              Icon(
+                LucideIcons.chevronRight,
+                size: 16,
+                color: dc.textSecondary,
+              ),
+            ],
           ),
-          Icon(LucideIcons.chevronRight, size: 18, color: dc.textSecondary),
-        ],
+        ),
       ),
     );
   }
 }
-

@@ -18,6 +18,7 @@ class CardAppearanceSheet extends StatefulWidget {
     required this.previewCount,
     required this.previewUnit,
     required this.previewDate,
+    this.defaultIsMesh = false,
   });
 
   final CardAppearance initial;
@@ -26,6 +27,7 @@ class CardAppearanceSheet extends StatefulWidget {
   final String previewCount;
   final String previewUnit;
   final String previewDate;
+  final bool defaultIsMesh;
 
   static Future<CardAppearance?> show(
     BuildContext context, {
@@ -35,6 +37,7 @@ class CardAppearanceSheet extends StatefulWidget {
     required String previewCount,
     required String previewUnit,
     required String previewDate,
+    bool defaultIsMesh = false,
   }) {
     return showModalBottomSheet<CardAppearance>(
       context: context,
@@ -52,6 +55,7 @@ class CardAppearanceSheet extends StatefulWidget {
           previewCount: previewCount,
           previewUnit: previewUnit,
           previewDate: previewDate,
+          defaultIsMesh: defaultIsMesh,
         ),
       ),
     );
@@ -140,10 +144,19 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
   Widget build(BuildContext context) {
     final dc = context.dc;
     final gradient = _current.toGradient();
-    final previewInk = _current.isNone ? dc.ink : _current.primaryInk;
-    final previewSub = _current.isNone ? dc.textSecondary : _current.secondaryInk;
-    final iconBg = _current.isNone ? dc.cardMuted : _current.iconCircleBg;
-    final iconFg = _current.isNone ? dc.ink : _current.iconCircleFg;
+    final useMeshDefault = _current.isNone && widget.defaultIsMesh;
+    final previewInk = useMeshDefault
+        ? DayCountTokens.heroInk
+        : (_current.isNone ? dc.ink : _current.primaryInk);
+    final previewSub = useMeshDefault
+        ? DayCountTokens.heroSecondary
+        : (_current.isNone ? dc.textSecondary : _current.secondaryInk);
+    final iconBg = useMeshDefault
+        ? Colors.white.withValues(alpha: 0.85)
+        : (_current.isNone ? dc.cardMuted : _current.iconCircleBg);
+    final iconFg = useMeshDefault
+        ? DayCountTokens.heroInk
+        : (_current.isNone ? dc.ink : _current.iconCircleFg);
     final customStops = _current.customColors.length >= 2
         ? _current.customColors
         : const [Color(0xFFC3E9DE), Color(0xFFD3DFF9)];
@@ -208,74 +221,89 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
             ),
             children: [
               // Live preview card
-              AnimatedContainer(
-                duration: AppMotion.fast,
-                curve: AppMotion.easeOut,
-                height: 156,
-                padding: const EdgeInsets.all(AppSpacing.screen),
-                decoration: BoxDecoration(
-                  color: _current.isNone ? dc.card : null,
-                  gradient: gradient,
-                  borderRadius: AppRadii.heroRadius,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              Builder(
+                builder: (_) {
+                  final previewBody = SizedBox(
+                    height: 156 - (AppSpacing.screen * 2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: iconBg,
-                            shape: BoxShape.circle,
-                          ),
-                          child: AppIcon(
-                            widget.previewIcon,
-                            size: 16,
-                            color: iconFg,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: iconBg,
+                                shape: BoxShape.circle,
+                              ),
+                              child: AppIcon(
+                                widget.previewIcon,
+                                size: 16,
+                                color: iconFg,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              widget.previewDate,
+                              style: AppTypography.caption(previewSub),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          widget.previewTitle.isEmpty
+                              ? 'Your event'
+                              : widget.previewTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.titleHero(previewInk),
                         ),
                         const Spacer(),
-                        Text(
-                          widget.previewDate,
-                          style: AppTypography.caption(previewSub),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              widget.previewCount,
+                              style: AppTypography.gridCount(
+                                previewInk,
+                                sizeOverride: 38,
+                              ),
+                            ),
+                            if (widget.previewUnit.isNotEmpty) ...[
+                              const SizedBox(width: AppSpacing.xs),
+                              Text(
+                                widget.previewUnit,
+                                style: AppTypography.unitSmall(previewSub),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      widget.previewTitle.isEmpty
-                          ? 'Your event'
-                          : widget.previewTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.titleHero(previewInk),
+                  );
+
+                  if (useMeshDefault) {
+                    return HeroMeshContainer(
+                      padding: const EdgeInsets.all(AppSpacing.screen),
+                      child: previewBody,
+                    );
+                  }
+
+                  return AnimatedContainer(
+                    duration: AppMotion.fast,
+                    curve: AppMotion.easeOut,
+                    padding: const EdgeInsets.all(AppSpacing.screen),
+                    decoration: BoxDecoration(
+                      color: _current.isNone ? dc.card : null,
+                      gradient: gradient,
+                      borderRadius: AppRadii.heroRadius,
                     ),
-                    const Spacer(),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          widget.previewCount,
-                          style: AppTypography.gridCount(
-                            previewInk,
-                            sizeOverride: 38,
-                          ),
-                        ),
-                        if (widget.previewUnit.isNotEmpty) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            widget.previewUnit,
-                            style: AppTypography.unitSmall(previewSub),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
+                    child: previewBody,
+                  );
+                },
               ),
               const SizedBox(height: AppSpacing.xl),
 
@@ -296,40 +324,63 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
                 itemBuilder: (_, idx) {
                   if (idx == 0) {
                     final selected = _current.isNone;
+                    final tileInk = widget.defaultIsMesh
+                        ? DayCountTokens.heroInk
+                        : dc.ink;
+                    final tileContent = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (selected)
+                          Icon(LucideIcons.check, size: 15, color: tileInk)
+                        else
+                          const SizedBox(height: 15),
+                        Text(
+                          'Default',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: tileInk,
+                          ),
+                        ),
+                      ],
+                    );
+
                     return PressableScale(
                       haptic: true,
                       onTap: _selectDefault,
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: dc.card,
-                          borderRadius: BorderRadius.circular(16),
-                          border: selected
-                              ? Border.all(color: dc.ink, width: 2)
-                              : Border.all(color: dc.hairline),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            if (selected)
-                              Icon(LucideIcons.check, size: 15, color: dc.ink)
-                            else
-                              const SizedBox(height: 15),
-                            Text(
-                              'Default',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: AppTypography.family,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: dc.ink,
+                      child: widget.defaultIsMesh
+                          ? Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(16),
+                                border: selected
+                                    ? Border.all(color: dc.ink, width: 2)
+                                    : null,
                               ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  selected ? 14 : 16,
+                                ),
+                                child: HeroMeshContainer(
+                                  padding: const EdgeInsets.all(10),
+                                  child: tileContent,
+                                ),
+                              ),
+                            )
+                          : Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: dc.card,
+                                borderRadius: BorderRadius.circular(16),
+                                border: selected
+                                    ? Border.all(color: dc.ink, width: 2)
+                                    : Border.all(color: dc.hairline),
+                              ),
+                              child: tileContent,
                             ),
-                          ],
-                        ),
-                      ),
                     );
                   }
                   final preset = kCardGradientPresets[idx - 1];

@@ -222,17 +222,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final items =
         _filterAndSort(allEvents, settings.sortOrder, visibleCategories);
     DayEvent? hero;
-    if (items.isNotEmpty) {
-      hero = items.firstWhere(
-        (e) => e.isPinned,
-        orElse: () => items.firstWhere(
-          (e) => e.mode == EventMode.until,
-          orElse: () => items.first,
-        ),
-      );
+    for (final e in items) {
+      if (e.isPinned) {
+        hero = e;
+        break;
+      }
     }
     final rest = hero == null
-        ? const <DayEvent>[]
+        ? items
         : items.where((e) => e.id != hero!.id).toList();
 
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
@@ -371,7 +368,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             )
           else ...[
-            if (hero != null)
+            if (hero != null) ...[
               SliverPadding(
                 padding: AppSpacing.screenHorizontal,
                 sliver: SliverToBoxAdapter(
@@ -385,7 +382,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               ),
-            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
+              const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
+            ],
             if (settings.isGridLayout)
               SliverPadding(
                 padding: AppSpacing.screenHorizontal,
