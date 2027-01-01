@@ -393,56 +393,6 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                     const SizedBox(height: AppSpacing.lg),
                   ],
 
-                  // 64dp icon circle + "Change" entry point (§7)
-                  Center(
-                    child: PressableScale(
-                      haptic: true,
-                      onTap: () async {
-                        final res = await IconPickerSheet.show(
-                          context,
-                          initialIconKey: _icon,
-                          initialColorKey: _colorKey,
-                        );
-                        if (res != null && mounted) {
-                          setState(() {
-                            _icon = res.iconKey;
-                            _colorKey = res.colorKey;
-                            _dirty = true;
-                          });
-                        }
-                      },
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 64,
-                            height: 64,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: DayCountTokens.iconBgForKey(_colorKey),
-                              shape: BoxShape.circle,
-                              border: _colorKey == 'white'
-                                  ? Border.all(color: dc.hairline)
-                                  : null,
-                            ),
-                            child: AppIcon(
-                              _icon,
-                              size: 28,
-                              color: DayCountTokens.iconFgForBg(
-                                DayCountTokens.iconBgForKey(_colorKey),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            'Change',
-                            style: AppTypography.caption(dc.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-
                   // Borderless centered title input
                   TextField(
                     controller: _titleController,
@@ -456,29 +406,97 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                   ),
                   const SizedBox(height: AppSpacing.md),
 
-                  // Centered white date chip pill
+                  // Centered Icon pill + Date pill side by side
                   Center(
-                    child: PressableScale(
-                      haptic: true,
-                      onTap: _pickDate,
-                      child: Container(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.sm,
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        PressableScale(
+                          haptic: true,
+                          onTap: () async {
+                            final res = await IconPickerSheet.show(
+                              context,
+                              initialIconKey: _icon,
+                              initialColorKey: _colorKey,
+                            );
+                            if (res != null && mounted) {
+                              setState(() {
+                                _icon = res.iconKey;
+                                _colorKey = res.colorKey;
+                                _dirty = true;
+                              });
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              AppSpacing.sm,
+                              AppSpacing.xs,
+                              AppSpacing.lg,
+                              AppSpacing.xs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: dc.card,
+                              borderRadius: AppRadii.pillRadius,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 28,
+                                  height: 28,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: DayCountTokens.iconBgForKey(_colorKey),
+                                    shape: BoxShape.circle,
+                                    border: _colorKey == 'white'
+                                        ? Border.all(color: dc.hairline)
+                                        : null,
+                                  ),
+                                  child: AppIcon(
+                                    _icon,
+                                    size: 15,
+                                    color: DayCountTokens.iconFgForBg(
+                                      DayCountTokens.iconBgForKey(_colorKey),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  'Icon',
+                                  style: AppTypography.tab(dc.ink, selected: true),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: dc.card,
-                          borderRadius: AppRadii.pillRadius,
+                        PressableScale(
+                          haptic: true,
+                          onTap: _pickDate,
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.sm,
+                            ),
+                            decoration: BoxDecoration(
+                              color: dc.card,
+                              borderRadius: AppRadii.pillRadius,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(LucideIcons.calendar, size: 16, color: dc.ink),
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  dateText,
+                                  style: AppTypography.tab(dc.ink, selected: true),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(LucideIcons.calendar, size: 16, color: dc.ink),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(dateText, style: AppTypography.tab(dc.ink, selected: true)),
-                          ],
-                        ),
-                      ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
