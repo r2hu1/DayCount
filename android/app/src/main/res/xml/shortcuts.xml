@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_until"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_new_until">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="daycount://new?mode=until"
+            android:targetPackage="com.voyzer.daycount"
+            android:targetClass="com.voyzer.daycount.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new_since"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_new_since">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="daycount://new?mode=since"
+            android:targetPackage="com.voyzer.daycount"
+            android:targetClass="com.voyzer.daycount.MainActivity" />
+    </shortcut>
+</shortcuts>

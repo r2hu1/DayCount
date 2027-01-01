@@ -1,0 +1,54 @@
+{
+  "description": "Shared date math cases verified by both Dart and Kotlin unit tests.",
+  "cases": [
+    {
+      "name": "future_14_days",
+      "today": "2027-01-01",
+      "target": "2027-01-15",
+      "mode": "until",
+      "expectedSignedDelta": 14
+    },
+    {
+      "name": "same_day_today",
+      "today": "2027-05-12",
+      "target": "2027-05-12",
+      "mode": "until",
+      "expectedSignedDelta": 0
+    },
+    {
+      "name": "since_42_days",
+      "today": "2027-02-12",
+      "target": "2027-01-01",
+      "mode": "since",
+      "expectedSignedDelta": -42
+    },
+    {
+      "name": "leap_year_span",
+      "today": "2028-02-28",
+      "target": "2028-03-01",
+      "mode": "until",
+      "expectedSignedDelta": 2
+    },
+    {
+      "name": "non_leap_year_span",
+      "today": "2027-02-28",
+      "target": "2027-03-01",
+      "mode": "until",
+      "expectedSignedDelta": 1
+    },
+    {
+      "name": "across_us_spring_forward_2027",
+      "today": "2027-03-14",
+      "target": "2027-03-15",
+      "mode": "until",
+      "expectedSignedDelta": 1
+    },
+    {
+      "name": "across_us_fall_back_2027",
+      "today": "2027-11-07",
+      "target": "2027-11-08",
+      "mode": "until",
+      "expectedSignedDelta": 1
+    }
+  ]
+}

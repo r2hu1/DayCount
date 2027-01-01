@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DayCount</string>
+    <string name="widget_description">Track days until or since every date that matters.</string>
+    <string name="shortcut_new_until">New Until date</string>
+    <string name="shortcut_new_since">New Since date</string>
+</resources>
