@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
-import 'package:dynamic_color/dynamic_color.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import '../core/design_system/daycount_theme.dart';
+import '../core/design_system/ref_components.dart';
 import '../core/models/enums.dart';
 import '../core/models/local_date.dart';
 import '../features/event_detail/event_detail_screen.dart';
@@ -49,7 +49,6 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
     );
     await actions.recordAppOpen();
 
-    // Deep links (daycount://event/<id>, daycount://new?mode=..., daycount://widgets)
     try {
       final appLinks = AppLinks();
       final initial = await appLinks.getInitialLink();
@@ -59,11 +58,8 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
         );
       }
       _linkSub = appLinks.uriLinkStream.listen(_handleDeepLink);
-    } catch (_) {
-      // Safe fallback in test environments.
-    }
+    } catch (_) {}
 
-    // Long-press launcher shortcuts
     try {
       const quickActions = QuickActions();
       await quickActions.initialize((type) {
@@ -77,9 +73,7 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
         ShortcutItem(type: 'new_until', localizedTitle: 'New "Until" date'),
         ShortcutItem(type: 'new_since', localizedTitle: 'New "Since" date'),
       ]);
-    } catch (_) {
-      // Safe fallback in test environments.
-    }
+    } catch (_) {}
   }
 
   Future<void> _handleDeepLink(Uri uri) async {
@@ -92,9 +86,7 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
       final exists = await ref.read(databaseProvider).getEventById(id);
       if (!mounted || !ctx.mounted) return;
       if (exists == null || exists.deletedAt != null) {
-        ScaffoldMessenger.of(ctx).showSnackBar(
-          const SnackBar(content: Text('That date no longer exists.')),
-        );
+        showRefSnackbar(ctx, 'That date no longer exists.');
         return;
       }
       _navKey.currentState?.push(
@@ -139,51 +131,38 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
       AppThemeMode.dark => ThemeMode.dark,
     };
 
-    return DynamicColorBuilder(
-      builder: (lightDynamic, darkDynamic) {
-        final lightTheme = DayCountTheme.buildLight(
-          dynamicScheme: settings.useDynamicColor ? lightDynamic : null,
-        );
-        final darkTheme = DayCountTheme.buildDark(
-          trueBlack: settings.useTrueBlack,
-          dynamicScheme: settings.useDynamicColor ? darkDynamic : null,
-        );
+    final effectiveBrightness = switch (themeMode) {
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+      ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+    };
+    final isDarkUI = effectiveBrightness == Brightness.dark;
 
-        final effectiveBrightness = switch (themeMode) {
-          ThemeMode.light => Brightness.light,
-          ThemeMode.dark => Brightness.dark,
-          ThemeMode.system => MediaQuery.platformBrightnessOf(context),
-        };
-        final isDarkUI = effectiveBrightness == Brightness.dark;
-
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle(
-            statusBarColor: const Color(0x00000000),
-            systemNavigationBarColor: const Color(0x00000000),
-            statusBarIconBrightness:
-                isDarkUI ? Brightness.light : Brightness.dark,
-            systemNavigationBarIconBrightness:
-                isDarkUI ? Brightness.light : Brightness.dark,
-          ),
-          child: MaterialApp(
-            navigatorKey: _navKey,
-            title: 'DayCount',
-            debugShowCheckedModeBanner: false,
-            theme: lightTheme,
-            darkTheme: darkTheme,
-            themeMode: themeMode,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: rawAsync.when(
-              loading: () => const Scaffold(body: SizedBox.shrink()),
-              error: (_, _) => const HomeScreen(),
-              data: (_) => settings.onboardingCompleted
-                  ? const HomeScreen()
-                  : const OnboardingScreen(),
-            ),
-          ),
-        );
-      },
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: const Color(0x00000000),
+        systemNavigationBarColor: const Color(0x00000000),
+        statusBarIconBrightness: isDarkUI ? Brightness.light : Brightness.dark,
+        systemNavigationBarIconBrightness:
+            isDarkUI ? Brightness.light : Brightness.dark,
+      ),
+      child: MaterialApp(
+        navigatorKey: _navKey,
+        title: 'DayCount',
+        debugShowCheckedModeBanner: false,
+        theme: DayCountTheme.buildLight(),
+        darkTheme: DayCountTheme.buildDark(),
+        themeMode: themeMode,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: rawAsync.when(
+          loading: () => const Scaffold(body: SizedBox.shrink()),
+          error: (_, _) => const HomeScreen(),
+          data: (_) => settings.onboardingCompleted
+              ? const HomeScreen()
+              : const OnboardingScreen(),
+        ),
+      ),
     );
   }
 }
