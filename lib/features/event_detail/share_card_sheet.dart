@@ -10,7 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
-import '../../core/design_system/tear_off_components.dart';
+import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 
 enum ShareAspect {
@@ -42,7 +42,6 @@ class ShareCardSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
       builder: (_) => ShareCardSheet(event: event, result: result),
     );
   }
@@ -53,7 +52,7 @@ class ShareCardSheet extends StatefulWidget {
 
 class _ShareCardSheetState extends State<ShareCardSheet> {
   final _boundaryKey = GlobalKey();
-  ShareAspect _aspect = ShareAspect.square;
+  int _aspectIdx = 1;
   bool _showWatermark = true;
   bool _exporting = false;
 
@@ -80,11 +79,7 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
         ),
       );
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not export card: $e')),
-        );
-      }
+      if (mounted) showRefSnackbar(context, 'Could not export card: $e');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -93,6 +88,7 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
+    final aspect = ShareAspect.values[_aspectIdx];
     final formatted = DateMathEngine.formatCount(
       widget.result,
       widget.event.displayUnit,
@@ -108,50 +104,43 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppSpacing.screen,
-        AppSpacing.xs,
+        AppSpacing.md,
         AppSpacing.screen,
         AppSpacing.xl,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              'Share as image',
-              style: AppTypography.headlineSmall(dc.ink),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: dc.track,
+              borderRadius: AppRadii.pillRadius,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
+          Text('Share card', style: AppTypography.titleBar(dc.ink)),
+          const SizedBox(height: AppSpacing.lg),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 300),
+            constraints: const BoxConstraints(maxHeight: 280),
             child: AspectRatio(
-              aspectRatio: _aspect.ratio,
+              aspectRatio: aspect.ratio,
               child: RepaintBoundary(
                 key: _boundaryKey,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: dc.surfaceAlt,
-                    borderRadius: AppRadii.heroRadius,
-                    border: Border.all(color: dc.hairline),
-                  ),
-                  padding: const EdgeInsets.all(AppSpacing.xl),
+                child: HeroMeshContainer(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      PerforatedEdge(color: dc.hairline),
                       const Spacer(),
-                      DirectionUnitLabel(
-                        mode: widget.result.effectiveMode,
-                        label: formatted.unitLabel,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
                       Text(
                         formatted.primary,
-                        style: AppTypography.displayCount(
-                          dc.ink,
-                          scale: _aspect == ShareAspect.wide ? 56 : 72,
-                        ),
+                        style: AppTypography.displayL(dc.ink),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        formatted.unitLabel.toLowerCase(),
+                        style: AppTypography.unitLarge(dc.heroUnitText),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Text(
@@ -159,18 +148,17 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.titleMedium(dc.ink),
+                        style: AppTypography.titleCard(dc.ink),
                       ),
-                      const SizedBox(height: AppSpacing.xs),
                       Text(
                         dateText,
-                        style: AppTypography.bodyMedium(dc.inkSecondary),
+                        style: AppTypography.caption(dc.heroUnitText),
                       ),
                       const Spacer(),
                       if (_showWatermark)
                         Text(
-                          'DAYCOUNT',
-                          style: AppTypography.labelCaps(dc.inkTertiary),
+                          'DayCount',
+                          style: AppTypography.caption(dc.heroUnitText),
                         ),
                     ],
                   ),
@@ -179,44 +167,24 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              for (final a in ShareAspect.values) ...[
-                InkWell(
-                  onTap: () => setState(() => _aspect = a),
-                  child: Column(
-                    children: [
-                      Text(
-                        a.label,
-                        style: AppTypography.labelLarge(
-                          _aspect == a ? dc.ink : dc.inkSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Container(
-                        height: 2,
-                        width: _aspect == a ? 24 : 0,
-                        color: dc.accent,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xl),
-              ],
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              'Show DayCount mark',
-              style: AppTypography.bodyLarge(dc.ink),
-            ),
-            value: _showWatermark,
-            onChanged: (v) => setState(() => _showWatermark = v),
+          PillSegmentedFilter(
+            labels: ShareAspect.values.map((a) => a.label).toList(),
+            selectedIndex: _aspectIdx,
+            onSelected: (i) => setState(() => _aspectIdx = i),
           ),
           const SizedBox(height: AppSpacing.md),
-          PrimaryInkButton(
+          Row(
+            children: [
+              Text('Show DayCount mark', style: AppTypography.body(dc.ink)),
+              const Spacer(),
+              RefToggle(
+                value: _showWatermark,
+                onChanged: (v) => setState(() => _showWatermark = v),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          PrimaryPillButton(
             label: _exporting ? 'Exporting…' : 'Share image',
             icon: LucideIcons.share,
             onPressed: _exporting ? null : _share,

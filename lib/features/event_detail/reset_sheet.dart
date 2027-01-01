@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/design_system/tear_off_components.dart';
+import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/local_date.dart';
 
@@ -41,7 +41,6 @@ class ResetSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
       builder: (_) => ResetSheet(
         title: title,
         initialDate: initialDate,
@@ -88,14 +87,14 @@ class _ResetSheetState extends State<ResetSheet> {
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
-    final dateStr = DateFormat('EEEE, d MMMM y').format(
+    final dateStr = DateFormat('EEE · d MMM y').format(
       DateTime(_resetDate.year, _resetDate.month, _resetDate.day),
     );
 
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
         AppSpacing.screen,
-        AppSpacing.xs,
+        AppSpacing.md,
         AppSpacing.screen,
         MediaQuery.viewInsetsOf(context).bottom + AppSpacing.xl,
       ),
@@ -103,49 +102,55 @@ class _ResetSheetState extends State<ResetSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.isEditing ? 'Edit reset entry' : 'Reset ${widget.title}',
-            style: AppTypography.headlineSmall(dc.ink),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          const HairlineDivider(),
-          InkWell(
-            onTap: _pickDate,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-              child: Row(
-                children: [
-                  Icon(LucideIcons.calendar, size: 20, color: dc.ink),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      dateStr,
-                      style: AppTypography.titleMedium(dc.ink),
-                    ),
-                  ),
-                  Icon(
-                    LucideIcons.chevronRight,
-                    size: 18,
-                    color: dc.inkSecondary,
-                  ),
-                ],
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: dc.track,
+                borderRadius: AppRadii.pillRadius,
               ),
             ),
           ),
-          const HairlineDivider(),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            widget.isEditing ? 'Edit reset entry' : 'Reset ${widget.title}',
+            style: AppTypography.titleBar(dc.ink),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          RefCard(
+            color: dc.cardMuted,
+            onTap: _pickDate,
+            child: Row(
+              children: [
+                Icon(LucideIcons.calendar, size: 18, color: dc.ink),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(dateStr, style: AppTypography.titleRow(dc.ink)),
+                ),
+                Icon(
+                  LucideIcons.chevronRight,
+                  size: 18,
+                  color: dc.textSecondary,
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: AppSpacing.md),
-          TextField(
-            controller: _noteController,
-            textCapitalization: TextCapitalization.sentences,
-            maxLines: 2,
-            style: AppTypography.bodyLarge(dc.ink),
-            decoration: const InputDecoration(
-              labelText: 'Note (optional)',
-              hintText: 'e.g. Changed synthetic oil at 12,400 km',
+          RefCard(
+            color: dc.cardMuted,
+            child: TextField(
+              controller: _noteController,
+              textCapitalization: TextCapitalization.sentences,
+              maxLines: 2,
+              style: AppTypography.body(dc.ink),
+              decoration: const InputDecoration(
+                hintText: 'Add a note (optional)',
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          PrimaryInkButton(
+          PrimaryPillButton(
             label: widget.isEditing ? 'Save changes' : 'Reset counter',
             onPressed: () {
               Navigator.of(context).pop(

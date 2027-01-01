@@ -10,8 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
-import '../../core/design_system/daycount_theme.dart';
-import '../../core/design_system/tear_off_components.dart';
+import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
@@ -19,6 +18,15 @@ import '../../core/widgets_bridge/widget_sync_service.dart';
 import '../event_editor/add_edit_event_sheet.dart';
 import 'reset_sheet.dart';
 import 'share_card_sheet.dart';
+
+const _kUnitTabs = [
+  (unit: DisplayUnit.days, label: 'Days'),
+  (unit: DisplayUnit.weeksAndDays, label: 'Weeks'),
+  (unit: DisplayUnit.monthsAndDays, label: 'Months'),
+  (unit: DisplayUnit.yearsMonthsDays, label: 'Y/M/D'),
+  (unit: DisplayUnit.businessDays, label: 'Workdays'),
+  (unit: DisplayUnit.liveHMS, label: 'Live'),
+];
 
 class EventDetailScreen extends ConsumerStatefulWidget {
   const EventDetailScreen({super.key, required this.eventId});
@@ -71,13 +79,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     }
   }
 
-  void _cycleUnit(DayEvent event, EventCountResult result) {
-    final current = _activeUnit ?? event.displayUnit;
-    final next = DateMathEngine.nextDisplayUnit(
-      current,
-      hasProgress: result.progress != null,
-      includeLive: true,
-    );
+  void _selectUnit(DisplayUnit next) {
     HapticFeedback.selectionClick();
     setState(() {
       _activeUnit = next;
@@ -119,46 +121,116 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     HapticFeedback.mediumImpact();
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 5),
-        content: const Text('Counter reset'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () async {
-            await db.deleteResetLog(logId);
-            await actions.upsertEvent(
-              DayEventsCompanion(
-                id: Value(event.id),
-                targetDate: Value(oldTargetDate),
-                updatedAt: Value(oldUpdatedAt),
-              ),
-            );
-          },
-        ),
-      ),
+    showRefSnackbar(
+      context,
+      'Counter reset',
+      actionLabel: 'Undo',
+      onAction: () async {
+        await db.deleteResetLog(logId);
+        await actions.upsertEvent(
+          DayEventsCompanion(
+            id: Value(event.id),
+            targetDate: Value(oldTargetDate),
+            updatedAt: Value(oldUpdatedAt),
+          ),
+        );
+      },
     );
   }
 
-  Future<void> _editResetLog(ResetLog log, DayEvent event) async {
-    final res = await ResetSheet.show(
-      context,
-      title: event.title,
-      initialDate: LocalDate.parse(log.resetLocalDate),
-      initialNote: log.note,
-      isEditing: true,
-    );
-    if (res == null) return;
-    await ref.read(databaseProvider).upsertResetLog(
-          ResetLogsCompanion(
-            id: Value(log.id),
-            eventId: Value(log.eventId),
-            resetAt: Value(log.resetAt),
-            resetLocalDate: Value(res.resetDate.toIsoString()),
-            previousStreakDays: Value(log.previousStreakDays),
-            note: Value(res.note),
+  Future<void> _showOverflow(DayEvent event, EventCountResult result) async {
+    final actions = ref.read(dayCountActionsProvider);
+    final dc = context.dc;
+    await showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.screen),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: dc.track,
+                    borderRadius: AppRadii.pillRadius,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(event.title, style: AppTypography.titleCard(dc.ink)),
+              const SizedBox(height: AppSpacing.md),
+              const RefHairline(),
+              _OverflowItem(
+                icon: LucideIcons.pencil,
+                label: 'Edit',
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  AddEditEventSheet.show(context, existingEvent: event);
+                },
+              ),
+              _OverflowItem(
+                icon: LucideIcons.pin,
+                label: event.isPinned ? 'Unpin' : 'Pin to top',
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  await actions.upsertEvent(
+                    DayEventsCompanion(
+                      id: Value(event.id),
+                      isPinned: Value(!event.isPinned),
+                      updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+                    ),
+                  );
+                },
+              ),
+              _OverflowItem(
+                icon: LucideIcons.layoutGrid,
+                label: 'Add widget for this event',
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  await WidgetSyncService.requestPinWidget();
+                },
+              ),
+              _OverflowItem(
+                icon: LucideIcons.share,
+                label: 'Share card',
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  ShareCardSheet.show(context, event: event, result: result);
+                },
+              ),
+              _OverflowItem(
+                icon: LucideIcons.archive,
+                label: event.isArchived ? 'Unarchive' : 'Archive',
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  await actions.upsertEvent(
+                    DayEventsCompanion(
+                      id: Value(event.id),
+                      isArchived: Value(!event.isArchived),
+                      updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+                    ),
+                  );
+                },
+              ),
+              _OverflowItem(
+                icon: LucideIcons.trash2,
+                label: 'Delete',
+                destructive: true,
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  await actions.softDeleteEvent(event.id);
+                  if (mounted) Navigator.of(context).pop();
+                },
+              ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
   }
 
   @override
@@ -169,22 +241,40 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     final logsAsync = ref.watch(resetLogsForEventProvider(widget.eventId));
 
     return eventAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const Scaffold(body: SizedBox.shrink()),
       error: (err, _) => Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Text('Error loading date: $err')),
+        body: Column(
+          children: [
+            RefTopBar(
+              leading: CircleIconButton(
+                icon: LucideIcons.chevronLeft,
+                onTap: () => Navigator.of(context).pop(),
+              ),
+            ),
+            Expanded(child: Center(child: Text('Error: $err'))),
+          ],
+        ),
       ),
       data: (event) {
         if (event == null) {
           return Scaffold(
-            appBar: AppBar(),
-            body: Center(
-              child: Text(
-                'That date no longer exists.',
-                style: AppTypography.bodyLarge(dc.inkSecondary),
-              ),
+            body: Column(
+              children: [
+                RefTopBar(
+                  leading: CircleIconButton(
+                    icon: LucideIcons.chevronLeft,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      'That date no longer exists.',
+                      style: AppTypography.body(dc.textSecondary),
+                    ),
+                  ),
+                ),
+              ],
             ),
           );
         }
@@ -222,16 +312,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
           unit,
           liveDelta: liveDelta,
         );
-
         final isToday = result.signedDaysDelta == 0 && unit == DisplayUnit.days;
-        final displayPrimary = isToday ? 'Today' : formatted.primary;
-        final displayUnitLabel = isToday
-            ? (result.effectiveMode == EventMode.until
-                ? "IT'S THE DAY"
-                : 'DAYS SINCE')
-            : formatted.unitLabel;
 
-        final accent = paletteForKey(event.colorKey).resolve(dc.isDark);
         final logs = logsAsync.value ?? const <ResetLog>[];
         final sinceStats = DateMathEngine.computeSinceStats(
           today: LocalDate.fromDateTime(_now),
@@ -240,337 +322,335 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
               logs.map((l) => LocalDate.parse(l.resetLocalDate)).toList(),
         );
 
-        final dateText = DateFormat('EEEE, d MMMM y').format(
+        final dateText = DateFormat('d MMM y · EEEE').format(
           DateTime(
             result.resolvedDate.year,
             result.resolvedDate.month,
             result.resolvedDate.day,
           ),
         );
-
-        final actions = ref.read(dayCountActionsProvider);
         final reminderCount =
             AppDatabase.parseReminderOffsets(event.reminderOffsets).length;
+        final tabIdx = _kUnitTabs
+            .indexWhere((t) => t.unit == unit)
+            .clamp(0, _kUnitTabs.length - 1);
 
-        final countScale = switch (unit) {
-          DisplayUnit.liveHMS => 44.0,
-          DisplayUnit.yearsMonthsDays => 48.0,
-          DisplayUnit.monthsAndDays => 56.0,
-          DisplayUnit.weeksAndDays => 64.0,
-          _ => isToday ? 64.0 : 96.0,
+        final sparkValues = [
+          ...logs.reversed.map((l) => l.previousStreakDays.toDouble()),
+          sinceStats.currentStreakDays.toDouble(),
+        ];
+
+        final countSize = switch (unit) {
+          DisplayUnit.liveHMS => 36.0,
+          DisplayUnit.yearsMonthsDays => 40.0,
+          DisplayUnit.monthsAndDays => 48.0,
+          DisplayUnit.weeksAndDays => 52.0,
+          _ => isToday ? 48.0 : 64.0,
         };
 
         return Scaffold(
-          appBar: AppBar(
-            actions: [
-              PopupMenuButton<String>(
-                icon: const Icon(LucideIcons.moreVertical, size: 22),
-                onSelected: (v) async {
-                  if (v == 'edit') {
-                    AddEditEventSheet.show(context, existingEvent: event);
-                  } else if (v == 'pin') {
-                    await actions.upsertEvent(
-                      DayEventsCompanion(
-                        id: Value(event.id),
-                        isPinned: Value(!event.isPinned),
-                        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
-                      ),
-                    );
-                  } else if (v == 'widget') {
-                    await WidgetSyncService.requestPinWidget();
-                  } else if (v == 'share') {
-                    ShareCardSheet.show(context, event: event, result: result);
-                  } else if (v == 'archive') {
-                    await actions.upsertEvent(
-                      DayEventsCompanion(
-                        id: Value(event.id),
-                        isArchived: Value(!event.isArchived),
-                        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
-                      ),
-                    );
-                  } else if (v == 'delete') {
-                    await actions.softDeleteEvent(event.id);
-                    if (context.mounted) Navigator.of(context).pop();
-                  }
-                },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  PopupMenuItem(
-                    value: 'pin',
-                    child: Text(event.isPinned ? 'Unpin' : 'Pin to top'),
-                  ),
-                  const PopupMenuItem(
-                    value: 'widget',
-                    child: Text('Add widget for this event'),
-                  ),
-                  const PopupMenuItem(
-                    value: 'share',
-                    child: Text('Share as image'),
-                  ),
-                  PopupMenuItem(
-                    value: 'archive',
-                    child: Text(event.isArchived ? 'Unarchive' : 'Archive'),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Delete', style: TextStyle(color: dc.error)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          body: ListView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.screen,
-              AppSpacing.xs,
-              AppSpacing.screen,
-              AppSpacing.xxxl,
-            ),
+          body: Column(
             children: [
-              // Signature "day sheet" hero with perforated top edge
-              Material(
-                color: dc.surfaceAlt,
-                borderRadius: AppRadii.heroRadius,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => _cycleUnit(event, result),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: AppSpacing.md),
-                      PerforatedEdge(color: dc.hairline),
-                      Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          AppSpacing.xl,
-                          AppSpacing.xl,
-                          AppSpacing.xl,
-                          AppSpacing.xxl,
-                        ),
-                        child: Column(
-                          children: [
-                            DirectionUnitLabel(
-                              mode: result.effectiveMode,
-                              label: displayUnitLabel,
-                              isToday: isToday &&
-                                  result.effectiveMode == EventMode.until,
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            RollingCountText(
-                              text: displayPrimary,
-                              textAlign: TextAlign.center,
-                              style: AppTypography.displayCount(
-                                dc.ink,
-                                scale: countScale,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            Text(
-                              '${unit.label} · Tap number to change',
-                              style: AppTypography.caption(dc.inkSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+              RefTopBar(
+                leading: CircleIconButton(
+                  icon: LucideIcons.chevronLeft,
+                  tooltip: 'Back',
+                  onTap: () => Navigator.of(context).pop(),
                 ),
-              ),
-
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                event.title,
-                style: AppTypography.headlineSmall(dc.ink),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                dateText,
-                style: AppTypography.bodyMedium(dc.inkSecondary),
-              ),
-
-              if (result.progress != null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadii.mark),
-                        child: LinearProgressIndicator(
-                          value: result.progress!.clamp(0.0, 1.0),
-                          minHeight: 4,
-                          backgroundColor: dc.hairline,
-                          valueColor: AlwaysStoppedAnimation<Color>(accent),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Text(
-                      '${(result.progress! * 100).round()}%',
-                      style: AppTypography.caption(dc.inkSecondary),
-                    ),
-                  ],
-                ),
-              ],
-
-              if (result.effectiveMode == EventMode.since) ...[
-                const SizedBox(height: AppSpacing.xl),
-                SizedBox(
-                  height: 48,
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: dc.ink,
-                      side: BorderSide(color: dc.ink),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppRadii.buttonRadius,
-                      ),
-                    ),
-                    onPressed: () => _handleReset(event),
-                    icon: const Icon(LucideIcons.rotateCcw, size: 18),
-                    label: Text(
-                      'Reset counter',
-                      style: AppTypography.labelLarge(dc.ink),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                const HairlineDivider(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                  child: Row(
-                    children: [
-                      _StatCol(
-                        label: 'CURRENT',
-                        value: '${sinceStats.currentStreakDays}',
-                      ),
-                      _vDivider(dc),
-                      _StatCol(
-                        label: 'LONGEST',
-                        value: '${sinceStats.longestStreakDays}',
-                      ),
-                      _vDivider(dc),
-                      _StatCol(
-                        label: 'AVERAGE',
-                        value: sinceStats.averageGapDays == null
-                            ? '—'
-                            : '${sinceStats.averageGapDays!.round()}',
-                      ),
-                      _vDivider(dc),
-                      _StatCol(
-                        label: 'RESETS',
-                        value: '${sinceStats.totalResets}',
-                      ),
-                    ],
-                  ),
-                ),
-                const HairlineDivider(),
-                if (logs.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xl),
-                  Text(
-                    'RESET HISTORY',
-                    style: AppTypography.labelCaps(dc.inkSecondary),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  for (final log in logs) ...[
-                    Builder(
-                      builder: (_) {
-                        final d = LocalDate.parse(log.resetLocalDate);
-                        final logDate = DateFormat('d MMM y')
-                            .format(DateTime(d.year, d.month, d.day));
-                        return InkWell(
-                          onTap: () => _editResetLog(log, event),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppSpacing.md,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        logDate,
-                                        style: AppTypography.bodyLarge(dc.ink),
-                                      ),
-                                      if (log.note.isNotEmpty)
-                                        Text(
-                                          log.note,
-                                          style: AppTypography.bodyMedium(
-                                            dc.inkSecondary,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  '${log.previousStreakDays}d',
-                                  style: AppTypography.caption(dc.inkSecondary),
-                                ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Delete entry',
-                                  icon: Icon(
-                                    LucideIcons.trash2,
-                                    size: 16,
-                                    color: dc.inkSecondary,
-                                  ),
-                                  onPressed: () => ref
-                                      .read(databaseProvider)
-                                      .deleteResetLog(log.id),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    const HairlineDivider(),
-                  ],
-                ],
-              ],
-
-              const SizedBox(height: AppSpacing.xxl),
-              const HairlineDivider(),
-              _DetailRow(
-                label: 'Reminders',
-                value: reminderCount == 0 ? 'Off' : '$reminderCount active',
-                onTap: () => AddEditEventSheet.show(
-                  context,
-                  existingEvent: event,
-                ),
-              ),
-              const HairlineDivider(),
-              _DetailRow(
-                label: 'Repeat',
-                value: event.repeatFrequency.label,
-              ),
-              if (event.notes.isNotEmpty) ...[
-                const HairlineDivider(),
-                _DetailRow(
-                  label: 'Notes',
-                  value: event.notes,
-                ),
-              ],
-              const HairlineDivider(),
-              const SizedBox(height: AppSpacing.xl),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: dc.ink,
-                    padding: EdgeInsets.zero,
-                  ),
-                  onPressed: () => ShareCardSheet.show(
+                title: event.title,
+                trailing: CircleIconButton(
+                  icon: LucideIcons.share,
+                  tooltip: 'Share',
+                  onTap: () => ShareCardSheet.show(
                     context,
                     event: event,
                     result: result,
                   ),
-                  icon: const Icon(LucideIcons.share, size: 18),
-                  label: Text(
-                    'Share as image',
-                    style: AppTypography.labelLarge(dc.ink),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.screen,
+                    AppSpacing.sm,
+                    AppSpacing.screen,
+                    AppSpacing.xxxl,
                   ),
+                  children: [
+                    Text(
+                      result.effectiveMode == EventMode.until
+                          ? 'Days left'
+                          : 'Days since',
+                      style: AppTypography.caption(dc.textSecondary),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    PressableScale(
+                      haptic: true,
+                      onTap: () => _selectUnit(
+                        DateMathEngine.nextDisplayUnit(
+                          unit,
+                          hasProgress: result.progress != null,
+                          includeLive: true,
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Flexible(
+                            child: RefRollingNumber(
+                              text: isToday ? 'Today' : formatted.primary,
+                              style: AppTypography.displayL(
+                                dc.ink,
+                                sizeOverride: countSize,
+                              ),
+                            ),
+                          ),
+                          if (!isToday && unit == DisplayUnit.days) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              result.absDays == 1 ? 'day' : 'days',
+                              style: AppTypography.unitLarge(dc.textTertiary),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      dateText,
+                      style: AppTypography.body(dc.textSecondary),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    RefTextTabs(
+                      padding: EdgeInsets.zero,
+                      labels: _kUnitTabs.map((t) => t.label).toList(),
+                      selectedIndex: tabIdx,
+                      onSelected: (i) => _selectUnit(_kUnitTabs[i].unit),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+
+                    // Progress visual
+                    if (result.effectiveMode == EventMode.since &&
+                        logs.isNotEmpty) ...[
+                      RefCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Streak history',
+                              style: AppTypography.caption(dc.textSecondary),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            SparklineChart(values: sparkValues, height: 110),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ] else if (result.progress != null) ...[
+                      RefCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  'Progress',
+                                  style: AppTypography.caption(dc.textSecondary),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  '${(result.progress! * 100).round()}%',
+                                  style: AppTypography.titleRow(dc.ink),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            ThinProgressBar(progress: result.progress!),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+
+                    // 3 Stat Tiles (§6.2)
+                    Row(
+                      children: result.effectiveMode == EventMode.since
+                          ? [
+                              _StatTile(
+                                label: 'Current',
+                                value: '${sinceStats.currentStreakDays}',
+                                suffix: 'd',
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              _StatTile(
+                                label: 'Longest',
+                                value: '${sinceStats.longestStreakDays}',
+                                suffix: 'd',
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              _StatTile(
+                                label: 'Avg gap',
+                                value: sinceStats.averageGapDays == null
+                                    ? '—'
+                                    : '${sinceStats.averageGapDays!.round()}',
+                                suffix: sinceStats.averageGapDays == null ? '' : 'd',
+                              ),
+                            ]
+                          : [
+                              _StatTile(
+                                label: 'Started',
+                                value: start == null
+                                    ? '—'
+                                    : DateFormat('d MMM').format(
+                                        DateTime(start.year, start.month, start.day),
+                                      ),
+                                suffix: '',
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              _StatTile(
+                                label: 'Progress',
+                                value: result.progress == null
+                                    ? '—'
+                                    : '${(result.progress! * 100).round()}%',
+                                suffix: '',
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              _StatTile(
+                                label: 'Workdays',
+                                value: '${result.businessDays}',
+                                suffix: 'd',
+                              ),
+                            ],
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+
+                    // Detail white row cards
+                    _RowCard(
+                      icon: LucideIcons.repeat,
+                      label: 'Repeat',
+                      value: event.repeatFrequency.label,
+                      onTap: () => AddEditEventSheet.show(
+                        context,
+                        existingEvent: event,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _RowCard(
+                      icon: LucideIcons.bell,
+                      label: 'Reminders',
+                      value: reminderCount == 0 ? 'Off' : '$reminderCount active',
+                      onTap: () => AddEditEventSheet.show(
+                        context,
+                        existingEvent: event,
+                      ),
+                    ),
+                    if (event.notes.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      _RowCard(
+                        icon: LucideIcons.fileText,
+                        label: 'Notes',
+                        value: event.notes,
+                        onTap: () => AddEditEventSheet.show(
+                          context,
+                          existingEvent: event,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    _RowCard(
+                      icon: LucideIcons.moreHorizontal,
+                      label: 'More actions',
+                      value: 'Edit, pin, widget, delete',
+                      onTap: () => _showOverflow(event, result),
+                    ),
+
+                    if (result.effectiveMode == EventMode.since) ...[
+                      const SizedBox(height: AppSpacing.xl),
+                      PrimaryPillButton(
+                        label: 'Reset counter',
+                        icon: LucideIcons.rotateCcw,
+                        onPressed: () => _handleReset(event),
+                      ),
+                      if (logs.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xl),
+                        Text(
+                          'Reset history',
+                          style: AppTypography.caption(dc.textSecondary),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        RefCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg,
+                            vertical: AppSpacing.sm,
+                          ),
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < logs.length; i++) ...[
+                                if (i > 0) const RefHairline(),
+                                Builder(
+                                  builder: (_) {
+                                    final log = logs[i];
+                                    final d = LocalDate.parse(log.resetLocalDate);
+                                    final logDate = DateFormat('d MMM y').format(
+                                      DateTime(d.year, d.month, d.day),
+                                    );
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: AppSpacing.md,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  logDate,
+                                                  style: AppTypography.titleRow(
+                                                    dc.ink,
+                                                  ),
+                                                ),
+                                                if (log.note.isNotEmpty)
+                                                  Text(
+                                                    log.note,
+                                                    style: AppTypography.caption(
+                                                      dc.textSecondary,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                          Text(
+                                            '${log.previousStreakDays}d',
+                                            style: AppTypography.caption(
+                                              dc.textSecondary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: AppSpacing.sm),
+                                          CircleIconButton(
+                                            icon: LucideIcons.trash2,
+                                            size: 36,
+                                            iconSize: 16,
+                                            color: dc.textSecondary,
+                                            onTap: () => ref
+                                                .read(databaseProvider)
+                                                .deleteResetLog(log.id),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -579,74 +659,148 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
       },
     );
   }
-
-  Widget _vDivider(DayCountTokens dc) {
-    return Container(width: 1, height: 36, color: dc.hairline);
-  }
 }
 
-class _StatCol extends StatelessWidget {
-  const _StatCol({required this.label, required this.value});
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.label,
+    required this.value,
+    required this.suffix,
+  });
+
   final String label;
   final String value;
+  final String suffix;
 
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
     return Expanded(
-      child: Column(
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: dc.cardMuted,
+          borderRadius: AppRadii.statTileRadius,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.caption(dc.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.numberM(dc.ink).copyWith(
+                      fontSize: value.length > 4 ? 18 : 26,
+                    ),
+                  ),
+                ),
+                if (suffix.isNotEmpty) ...[
+                  const SizedBox(width: 2),
+                  Text(suffix, style: AppTypography.unitSmall(dc.textTertiary)),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RowCard extends StatelessWidget {
+  const _RowCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dc = context.dc;
+    return RefCard(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      onTap: onTap,
+      child: Row(
         children: [
-          Text(
-            value,
-            style: AppTypography.rowCount(dc.ink, sizeOverride: 28),
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: dc.cardMuted,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 18, color: dc.ink),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.labelCaps(dc.inkSecondary),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: AppTypography.caption(dc.textSecondary)),
+                Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleRow(dc.ink),
+                ),
+              ],
+            ),
           ),
+          Icon(LucideIcons.chevronRight, size: 18, color: dc.textSecondary),
         ],
       ),
     );
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({
+class _OverflowItem extends StatelessWidget {
+  const _OverflowItem({
+    required this.icon,
     required this.label,
-    required this.value,
-    this.onTap,
+    required this.onTap,
+    this.destructive = false,
   });
 
+  final IconData icon;
   final String label;
-  final String value;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
-    return InkWell(
+    final color = destructive ? dc.destructive : dc.ink;
+    return PressableScale(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 96,
-              child: Text(
-                label,
-                style: AppTypography.bodyMedium(dc.inkSecondary),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                value,
-                style: AppTypography.bodyLarge(dc.ink),
-              ),
-            ),
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: AppSpacing.md),
+            Text(label, style: AppTypography.titleRow(color)),
           ],
         ),
       ),
