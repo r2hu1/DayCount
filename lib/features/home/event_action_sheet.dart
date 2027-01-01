@@ -147,19 +147,34 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
       type: MaterialType.transparency,
       child: GestureDetector(
         onVerticalDragUpdate: (d) {
-          if (d.delta.dy > 0) {
-            setState(() => _dragOffset += d.delta.dy);
-          }
+          setState(() {
+            _dragOffset = (_dragOffset + d.delta.dy).clamp(0.0, double.infinity);
+          });
+        },
+        onVerticalDragCancel: () {
+          setState(() => _dragOffset = 0);
         },
         onVerticalDragEnd: (d) {
-          if (_dragOffset > 90 || (d.primaryVelocity ?? 0) > 500) {
+          final velocity = d.primaryVelocity ?? 0;
+          final draggedUp = velocity < -150;
+          final shouldDismiss =
+              !draggedUp && (_dragOffset > 120 || velocity > 700);
+          if (shouldDismiss) {
             Navigator.of(context).pop();
           } else {
             setState(() => _dragOffset = 0);
           }
         },
-        child: Transform.translate(
-          offset: Offset(0, _dragOffset),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: _dragOffset),
+          duration: _dragOffset == 0
+              ? const Duration(milliseconds: 180)
+              : Duration.zero,
+          curve: Curves.easeOutCubic,
+          builder: (_, offset, child) => Transform.translate(
+            offset: Offset(0, offset),
+            child: child,
+          ),
           child: Padding(
             padding: EdgeInsetsDirectional.fromSTEB(
               8,
