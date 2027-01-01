@@ -173,6 +173,11 @@ class DayCountActions {
     await syncSideEffects();
   }
 
+  Future<void> setPinnedEvent(String id, bool pinned) async {
+    await _db.setPinnedEvent(id, pinned, DateTime.now().millisecondsSinceEpoch);
+    await syncSideEffects();
+  }
+
   Future<void> softDeleteEvent(String id) async {
     await _db.softDeleteEvent(id, DateTime.now().millisecondsSinceEpoch);
     await syncSideEffects();

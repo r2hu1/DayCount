@@ -177,13 +177,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                 label: event.isPinned ? 'Unpin' : 'Pin to top',
                 onTap: () async {
                   Navigator.of(ctx).pop();
-                  await actions.updateEventFields(
-                    event.id,
-                    DayEventsCompanion(
-                      isPinned: Value(!event.isPinned),
-                      updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
-                    ),
-                  );
+                  await actions.setPinnedEvent(event.id, !event.isPinned);
                 },
               ),
               _OverflowItem(
@@ -680,7 +674,7 @@ class _StatTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: dc.cardMuted,
-          borderRadius: AppRadii.statTileRadius,
+          borderRadius: AppRadii.cardRadius,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

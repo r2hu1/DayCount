@@ -10,6 +10,7 @@ import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../categories/category_manager_screen.dart';
+import '../widget_gallery/widget_gallery_screen.dart';
 import 'recently_deleted_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -181,22 +182,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onSelected: (i) =>
                       actions.setSetting('themeMode', AppThemeMode.values[i].name),
                 ),
+                const SizedBox(height: AppSpacing.xl),
+
+                _Label('View'),
+                PillSegmentedFilter(
+                  labels: const ['Grid', 'List'],
+                  selectedIndex: settings.isGridLayout ? 0 : 1,
+                  onSelected: (i) =>
+                      actions.setSetting('isGridLayout', (i == 0).toString()),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 RefCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.md,
+                    vertical: AppSpacing.sm,
                   ),
-                  child: Row(
-                    children: [
-                      Text('Grid layout', style: AppTypography.titleRow(dc.ink)),
-                      const Spacer(),
-                      RefToggle(
-                        value: settings.isGridLayout,
-                        onChanged: (v) =>
-                            actions.setSetting('isGridLayout', v.toString()),
-                      ),
-                    ],
+                  child: _DropdownRow<EventSortOrder>(
+                    label: 'Sort dates',
+                    value: settings.sortOrder,
+                    items: EventSortOrder.values,
+                    labelOf: (o) => o.label,
+                    onChanged: (v) => actions.setSetting('sortOrder', v.name),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
@@ -258,6 +264,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   child: Column(
                     children: [
+                      _NavRow(
+                        icon: LucideIcons.layoutGrid,
+                        title: 'Widget gallery',
+                        subtitle: 'Preview and pin free widgets',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const WidgetGalleryScreen(),
+                          ),
+                        ),
+                      ),
+                      const RefHairline(),
                       _NavRow(
                         icon: LucideIcons.refreshCw,
                         title: 'Refresh all widgets',

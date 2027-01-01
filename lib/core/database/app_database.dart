@@ -103,6 +103,26 @@ class AppDatabase extends _$AppDatabase {
     return (update(dayEvents)..where((t) => t.id.equals(id))).write(fields);
   }
 
+  /// Sets pin state for [id]. When pinning, unpins every other event atomically.
+  Future<void> setPinnedEvent(String id, bool pinned, int nowMs) async {
+    await transaction(() async {
+      if (pinned) {
+        await update(dayEvents).write(
+          DayEventsCompanion(
+            isPinned: const Value(false),
+            updatedAt: Value(nowMs),
+          ),
+        );
+      }
+      await (update(dayEvents)..where((t) => t.id.equals(id))).write(
+        DayEventsCompanion(
+          isPinned: Value(pinned),
+          updatedAt: Value(nowMs),
+        ),
+      );
+    });
+  }
+
   Future<void> softDeleteEvent(String id, int nowMs) {
     return (update(dayEvents)..where((t) => t.id.equals(id))).write(
       DayEventsCompanion(

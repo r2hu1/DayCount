@@ -279,6 +279,9 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
             updatedAt: nowMs,
           ),
         );
+    if (_isPinned) {
+      await ref.read(dayCountActionsProvider).setPinnedEvent(id, true);
+    }
     if (widget.isOnboarding) {
       await ref
           .read(dayCountActionsProvider)
@@ -437,7 +440,7 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                     autofocus: !_isEditing,
                     textAlign: TextAlign.center,
                     textCapitalization: TextCapitalization.sentences,
-                    style: AppTypography.titleCard(dc.ink),
+                    style: AppTypography.titleHero(dc.ink),
                     decoration: const InputDecoration(
                       hintText: 'Name this date',
                     ),
@@ -488,7 +491,7 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                           const SizedBox(width: AppSpacing.sm),
                           Text(
                             previewResult.absDays == 1 ? 'day' : 'days',
-                            style: AppTypography.unitLarge(dc.textTertiary),
+                            style: AppTypography.unitHero(dc.textTertiary),
                           ),
                         ],
                       ],

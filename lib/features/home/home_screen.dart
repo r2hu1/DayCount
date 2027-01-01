@@ -222,13 +222,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 label: event.isPinned ? 'Unpin' : 'Pin to top',
                 onTap: () async {
                   Navigator.of(ctx).pop();
-                  await actions.updateEventFields(
-                    event.id,
-                    DayEventsCompanion(
-                      isPinned: Value(!event.isPinned),
-                      updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
-                    ),
-                  );
+                  await actions.setPinnedEvent(event.id, !event.isPinned);
                 },
               ),
               _SheetAction(
