@@ -1358,10 +1358,11 @@ class _WidgetReplica extends StatelessWidget {
     // Small (2×2) replica
     return Container(
       width: 168,
-      height: 168,
+      constraints: const BoxConstraints(minHeight: 168),
       padding: const EdgeInsets.all(16),
       decoration: decoration,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
@@ -1387,10 +1388,11 @@ class _WidgetReplica extends StatelessWidget {
               fontFamily: AppTypography.family,
               fontSize: 14,
               fontWeight: FontWeight.w500,
+              height: 1.2,
               color: ink,
             ),
           ),
-          const Spacer(),
+          const SizedBox(height: 14),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.bottomLeft,
@@ -1404,6 +1406,7 @@ class _WidgetReplica extends StatelessWidget {
                     fontFamily: AppTypography.family,
                     fontSize: 34,
                     fontWeight: FontWeight.w600,
+                    height: 1.0,
                     letterSpacing: -1.0,
                     color: ink,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -1423,7 +1426,7 @@ class _WidgetReplica extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           Text(
             display.caption,
             maxLines: 1,
