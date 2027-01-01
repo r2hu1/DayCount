@@ -390,7 +390,7 @@ class EventCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               // Title (15sp Medium, max 2 lines)
               Text(
                 event.title,
@@ -455,7 +455,7 @@ class EventCard extends StatelessWidget {
               ),
               // Calm bottom row: Today label OR slim tick bar (hidden at 0 progress)
               if (isToday) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   isSince ? 'Day one' : "It's the day",
                   maxLines: 1,
@@ -467,7 +467,7 @@ class EventCard extends StatelessWidget {
                   ),
                 ),
               ] else if (progressValue > 0) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 _CalmTickBar(
                   progress: progressValue,
                   tickWidth: 3,
