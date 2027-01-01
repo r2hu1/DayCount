@@ -8,7 +8,6 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
-import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/app_settings.dart';
@@ -350,7 +349,6 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
         .where((e) => !e.isArchived)
         .toList();
     final settings = ref.watch(appSettingsProvider);
-    final appearances = ref.watch(allCardAppearancesProvider);
     final previewDark = _previewDarkOverride ?? dc.isDark;
 
     DayEvent? selectedEvent;
@@ -421,15 +419,6 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
       display.isUntil,
       display.colorKey,
     );
-    final cardAppearance = selectedEvent != null
-        ? appearances[selectedEvent.id]
-        : null;
-    final inheritedAppearance =
-        (_selectedAccent == WidgetAccent.auto &&
-                cardAppearance != null &&
-                !cardAppearance.isNone)
-            ? cardAppearance
-            : null;
 
     final bottomPad = MediaQuery.paddingOf(context).bottom;
 
@@ -535,7 +524,6 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                                 size: _selectedSize,
                                 style: effectiveStyle,
                                 accentColor: accentColor,
-                                inheritedAppearance: inheritedAppearance,
                                 display: display,
                                 listRows: listRows,
                                 isDark: previewDark,
@@ -809,7 +797,6 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                           await WidgetSyncService.syncSnapshot(
                             events: ref.read(allEventsProvider).value ?? const [],
                             settings: settings,
-                            appearances: appearances,
                           );
                           final ok = await WidgetSyncService.requestPinWidget(
                             eventId: isList ? null : selectedEvent?.id,
@@ -1097,7 +1084,6 @@ class _WidgetReplica extends StatelessWidget {
     required this.size,
     required this.style,
     required this.accentColor,
-    required this.inheritedAppearance,
     required this.display,
     required this.listRows,
     required this.isDark,
@@ -1106,7 +1092,6 @@ class _WidgetReplica extends StatelessWidget {
   final WidgetSize size;
   final WidgetStyle style;
   final Color accentColor;
-  final CardAppearance? inheritedAppearance;
   final _DisplayCount display;
   final List<_DisplayCount> listRows;
   final bool isDark;
@@ -1231,39 +1216,25 @@ class _WidgetReplica extends StatelessWidget {
       );
     }
 
-    final hasInherited = inheritedAppearance != null;
-    final isBold = !hasInherited && style == WidgetStyle.bold;
-    final isPastel = !hasInherited && style == WidgetStyle.pastel;
-    final ink = hasInherited
-        ? inheritedAppearance!.primaryInk
-        : (isBold ? const Color(0xFF141316) : baseInk);
-    final sec = hasInherited
-        ? inheritedAppearance!.secondaryInk
-        : (isBold ? const Color(0xFF4A4F52) : baseSec);
-    final faded = hasInherited
-        ? inheritedAppearance!.secondaryInk
-        : (isBold ? const Color(0xFF4A4F52) : baseFaded);
-    final chipBg = hasInherited
-        ? inheritedAppearance!.iconCircleBg
-        : (isBold ? Colors.white.withValues(alpha: 0.78) : accentColor);
-    final chipFg = hasInherited
-        ? inheritedAppearance!.iconCircleFg
-        : const Color(0xFF141316);
+    final isBold = style == WidgetStyle.bold;
+    final isPastel = style == WidgetStyle.pastel;
+    final ink = isBold ? const Color(0xFF141316) : baseInk;
+    final sec = isBold ? const Color(0xFF4A4F52) : baseSec;
+    final faded = isBold ? const Color(0xFF4A4F52) : baseFaded;
+    final chipBg = isBold ? Colors.white.withValues(alpha: 0.78) : accentColor;
 
     final decoration = BoxDecoration(
-      color: hasInherited ? null : (isBold ? accentColor : cardBg),
-      gradient: hasInherited
-          ? inheritedAppearance!.toGradient()
-          : (isPastel
-              ? RadialGradient(
-                  center: const Alignment(0.85, -0.85),
-                  radius: 1.25,
-                  colors: [
-                    accentColor.withValues(alpha: isDark ? 0.15 : 0.35),
-                    cardBg,
-                  ],
-                )
-              : null),
+      color: isBold ? accentColor : cardBg,
+      gradient: isPastel
+          ? RadialGradient(
+              center: const Alignment(0.85, -0.85),
+              radius: 1.25,
+              colors: [
+                accentColor.withValues(alpha: isDark ? 0.15 : 0.35),
+                cardBg,
+              ],
+            )
+          : null,
       borderRadius: BorderRadius.circular(24),
     );
 
@@ -1292,7 +1263,7 @@ class _WidgetReplica extends StatelessWidget {
                         child: AppIcon(
                           display.icon,
                           size: 18,
-                          color: chipFg,
+                          color: const Color(0xFF141316),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -1402,7 +1373,7 @@ class _WidgetReplica extends StatelessWidget {
             child: AppIcon(
               display.icon,
               size: 18,
-              color: chipFg,
+              color: const Color(0xFF141316),
             ),
           ),
           const SizedBox(height: 8),
