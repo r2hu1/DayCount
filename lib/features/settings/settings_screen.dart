@@ -126,6 +126,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } catch (_) {}
   }
 
+  Future<void> _openDonateLink() async {
+    try {
+      await _systemChannel.invokeMethod('openExternalUrl', {
+        'url': 'https://github.com/sponsors/r2hu1',
+      });
+    } catch (_) {
+      if (mounted) {
+        showRefSnackbar(context, 'Could not open browser');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
@@ -344,18 +356,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                 _Label('About'),
                 RefCard(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.sm,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Free forever · No ads · No tracking · Offline',
-                        style: AppTypography.body(dc.ink),
+                      _NavRow(
+                        icon: LucideIcons.heart,
+                        title: 'Donate Developer',
+                        subtitle:
+                            'I built and maintain DayCount on my own. Support development on GitHub Sponsors.',
+                        onTap: _openDonateLink,
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Version $_version',
-                        style: AppTypography.caption(dc.textSecondary),
+                      const RefHairline(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.md,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Free forever · No ads · No tracking · Offline',
+                              style: AppTypography.body(dc.ink),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Version $_version',
+                              style: AppTypography.caption(dc.textSecondary),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

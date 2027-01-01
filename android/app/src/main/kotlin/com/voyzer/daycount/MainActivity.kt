@@ -1,6 +1,7 @@
 package com.voyzer.daycount
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -29,6 +30,15 @@ class MainActivity : FlutterActivity() {
                     val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                     startActivity(intent)
                     result.success(true)
+                }
+                "openExternalUrl" -> {
+                    val url = call.argument<String>("url")
+                    if (url != null && url.startsWith("https://")) {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        result.success(true)
+                    } else {
+                        result.error("INVALID_URL", "Expected https URL", null)
+                    }
                 }
                 else -> result.notImplemented()
             }
