@@ -458,7 +458,7 @@ class _HomeFilterSearchRow extends StatelessWidget {
       child: Stack(
         alignment: Alignment.centerLeft,
         children: [
-          // Pills row slides out left and fades when search opens
+          // Pinned search + grid/list toggle on the left; only filter pills scroll.
           IgnorePointer(
             ignoring: searchOpen,
             child: AnimatedSlide(
@@ -469,95 +469,101 @@ class _HomeFilterSearchRow extends StatelessWidget {
                 opacity: searchOpen ? 0.0 : 1.0,
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeOut,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screen,
-                  ),
-                  itemCount: labels.length + 2,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(width: AppSpacing.sm),
-                  itemBuilder: (_, idx) {
-                    if (idx == 0) {
-                      return Semantics(
-                        button: true,
-                        label: 'Search events',
-                        child: PressableScale(
-                          haptic: true,
-                          pressedScale: 0.94,
-                          onTap: onOpenSearch,
-                          child: Container(
-                            width: pillHeight,
-                            height: pillHeight,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: dc.card,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              LucideIcons.search,
-                              size: 18,
-                              color: dc.ink,
-                            ),
+                child: Row(
+                  children: [
+                    const SizedBox(width: AppSpacing.screen),
+                    Semantics(
+                      button: true,
+                      label: 'Search events',
+                      child: PressableScale(
+                        haptic: true,
+                        pressedScale: 0.94,
+                        onTap: onOpenSearch,
+                        child: Container(
+                          width: pillHeight,
+                          height: pillHeight,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: dc.card,
+                            shape: BoxShape.circle,
                           ),
-                        ),
-                      );
-                    }
-                    if (idx == 1) {
-                      return Semantics(
-                        button: true,
-                        label: isGridLayout
-                            ? 'Switch to list view'
-                            : 'Switch to grid view',
-                        child: PressableScale(
-                          haptic: true,
-                          pressedScale: 0.94,
-                          onTap: onToggleLayout,
-                          child: Container(
-                            width: pillHeight,
-                            height: pillHeight,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: dc.card,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              isGridLayout
-                                  ? LucideIcons.list
-                                  : LucideIcons.layoutGrid,
-                              size: 18,
-                              color: dc.ink,
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-                    final tabIdx = idx - 2;
-                    final selected = tabIdx == selectedIndex;
-                    return PressableScale(
-                      haptic: true,
-                      pressedScale: 0.96,
-                      onTap: () => onSelectTab(tabIdx),
-                      child: AnimatedContainer(
-                        duration: AppMotion.fast,
-                        curve: AppMotion.easeOut,
-                        height: pillHeight,
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          color: selected ? dc.black : dc.card,
-                          borderRadius: pillRadius,
-                        ),
-                        child: Text(
-                          labels[tabIdx],
-                          maxLines: 1,
-                          style: AppTypography.filterPill(
-                            selected ? dc.onBlack : dc.ink,
+                          child: Icon(
+                            LucideIcons.search,
+                            size: 18,
+                            color: dc.ink,
                           ),
                         ),
                       ),
-                    );
-                  },
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Semantics(
+                      button: true,
+                      label: isGridLayout
+                          ? 'Switch to list view'
+                          : 'Switch to grid view',
+                      child: PressableScale(
+                        haptic: true,
+                        pressedScale: 0.94,
+                        onTap: onToggleLayout,
+                        child: Container(
+                          width: pillHeight,
+                          height: pillHeight,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: dc.card,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            isGridLayout
+                                ? LucideIcons.list
+                                : LucideIcons.layoutGrid,
+                            size: 18,
+                            color: dc.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.only(
+                          right: AppSpacing.screen,
+                        ),
+                        itemCount: labels.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(width: AppSpacing.sm),
+                        itemBuilder: (_, tabIdx) {
+                          final selected = tabIdx == selectedIndex;
+                          return PressableScale(
+                            haptic: true,
+                            pressedScale: 0.96,
+                            onTap: () => onSelectTab(tabIdx),
+                            child: AnimatedContainer(
+                              duration: AppMotion.fast,
+                              curve: AppMotion.easeOut,
+                              height: pillHeight,
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected ? dc.black : dc.card,
+                                borderRadius: pillRadius,
+                              ),
+                              child: Text(
+                                labels[tabIdx],
+                                maxLines: 1,
+                                style: AppTypography.filterPill(
+                                  selected ? dc.onBlack : dc.ink,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
