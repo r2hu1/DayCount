@@ -452,9 +452,9 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                           end: Alignment.bottomRight,
                           colors: previewDark
                               ? const [
-                                  Color(0xFF141821),
-                                  Color(0xFF121216),
-                                  Color(0xFF18201E),
+                                  Color(0xFF283044),
+                                  Color(0xFF232530),
+                                  Color(0xFF223632),
                                 ]
                               : const [
                                   Color(0xFFE7F4EF),
@@ -478,9 +478,14 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 10),
                                 decoration: BoxDecoration(
                                   color: previewDark
-                                      ? const Color(0xCC18181A)
+                                      ? const Color(0xFF18181A)
                                       : const Color(0xCCFFFFFF),
                                   borderRadius: BorderRadius.circular(15),
+                                  border: previewDark
+                                      ? Border.all(
+                                          color: const Color(0x2EFFFFFF),
+                                        )
+                                      : null,
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -1116,6 +1121,9 @@ class _WidgetReplica extends StatelessWidget {
         decoration: BoxDecoration(
           color: cardBg,
           borderRadius: BorderRadius.circular(24),
+          border: isDark
+              ? Border.all(color: const Color(0x1FFFFFFF))
+              : null,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1239,6 +1247,9 @@ class _WidgetReplica extends StatelessWidget {
             )
           : null,
       borderRadius: BorderRadius.circular(24),
+      border: (isDark && !isBold)
+          ? Border.all(color: const Color(0x1FFFFFFF))
+          : null,
     );
 
     if (size == WidgetSize.wide) {
