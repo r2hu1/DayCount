@@ -393,19 +393,6 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                     const SizedBox(height: AppSpacing.lg),
                   ],
 
-                  // Borderless centered title input
-                  TextField(
-                    controller: _titleController,
-                    autofocus: !_isEditing,
-                    textAlign: TextAlign.center,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: AppTypography.titleHero(dc.ink),
-                    decoration: const InputDecoration(
-                      hintText: 'Name this date',
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-
                   // Centered Icon pill + Date pill side by side
                   Center(
                     child: Wrap(
@@ -566,6 +553,24 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
+
+                  // Name input card right above Repeat
+                  RefCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: TextField(
+                      controller: _titleController,
+                      autofocus: !_isEditing,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: AppTypography.titleRow(dc.ink),
+                      decoration: const InputDecoration(
+                        hintText: 'Name this date',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
 
                   // Options as white cards
                   RefCard(
