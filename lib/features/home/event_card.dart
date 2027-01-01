@@ -271,28 +271,8 @@ class EventCard extends StatelessWidget {
                 ],
               ],
             ),
-            const Spacer(),
-            if (progressValue <= 0 && !isToday && !isPassedUntil)
-              Row(
-                children: [
-                  Text(
-                    'Starts today',
-                    style: AppTypography.caption(heroSub),
-                  ),
-                  const Spacer(),
-                  Text(
-                    heroProgressText,
-                    maxLines: 1,
-                    style: AppTypography.caption(heroSub),
-                  ),
-                ],
-              )
-            else if (isToday)
-              Text(
-                isSince ? 'Day one' : "It's the day",
-                style: AppTypography.caption(heroSub),
-              )
-            else
+            if (!isToday) ...[
+              const Spacer(),
               Row(
                 children: [
                   Expanded(
@@ -313,6 +293,7 @@ class EventCard extends StatelessWidget {
                   ),
                 ],
               ),
+            ],
           ],
         ),
       );
@@ -453,20 +434,8 @@ class EventCard extends StatelessWidget {
                   ],
                 ),
               ),
-              // Calm bottom row: Today label OR slim tick bar (hidden at 0 progress)
-              if (isToday) ...[
-                const SizedBox(height: 8),
-                Text(
-                  isSince ? 'Day one' : "It's the day",
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: dc.textSecondary,
-                  ),
-                ),
-              ] else if (progressValue > 0) ...[
+              // Slim tick bar under hero (hidden on Today or 0 progress)
+              if (!isToday && progressValue > 0) ...[
                 const SizedBox(height: 8),
                 _CalmTickBar(
                   progress: progressValue,
