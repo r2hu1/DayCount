@@ -12,7 +12,99 @@ import '../../core/models/app_settings.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
 
-const _kMilestones = {100, 365, 500, 1000};
+const _kMilestoneLadder = [1, 3, 7, 14, 30, 60, 90, 180, 365];
+
+const _kPaletteTints = [
+  Color(0xFFC3E9DE), // mint
+  Color(0xFFD3DFF9), // lavender
+  Color(0xFFF2EDBC), // butter
+  Color(0xFFF6D5D1), // blush
+  Color(0xFFE4DAF7), // lilac
+  Color(0xFFDCEBD5), // sage
+];
+
+/// Resolves a distinct, soft pastel tint based strictly on the category / colorKey
+/// (never on Until vs Since).
+Color _categoryTintForEvent(DayEvent event) {
+  final key = event.colorKey.toLowerCase();
+  switch (key) {
+    case 'mint':
+    case 'emerald':
+    case 'teal':
+      return const Color(0xFFC3E9DE);
+    case 'lavender':
+    case 'indigo':
+    case 'ocean':
+    case 'sky':
+      return const Color(0xFFD3DFF9);
+    case 'yellow':
+    case 'butter':
+    case 'amber':
+      return const Color(0xFFF2EDBC);
+    case 'blush':
+    case 'rose':
+    case 'coral':
+    case 'terracotta':
+      return const Color(0xFFF6D5D1);
+    case 'lilac':
+    case 'violet':
+      return const Color(0xFFE4DAF7);
+    case 'sage':
+      return const Color(0xFFDCEBD5);
+  }
+  final cat = (event.categoryId ?? '').toLowerCase();
+  if (cat.contains('exam') || cat.contains('study')) return _kPaletteTints[0];
+  if (cat.contains('trip') || cat.contains('travel')) return _kPaletteTints[1];
+  if (cat.contains('birth')) return _kPaletteTints[2];
+  if (cat.contains('anniv') || cat.contains('love')) return _kPaletteTints[3];
+  if (cat.contains('work') || cat.contains('job')) return _kPaletteTints[4];
+  if (cat.contains('habit') || cat.contains('health')) return _kPaletteTints[5];
+  if (cat.isNotEmpty) {
+    return _kPaletteTints[cat.hashCode.abs() % _kPaletteTints.length];
+  }
+  return _kPaletteTints[event.title.hashCode.abs() % _kPaletteTints.length];
+}
+
+String _fallbackIconForEvent(DayEvent event) {
+  final raw = event.icon.trim();
+  if (raw.isNotEmpty) return raw;
+  final text = '${event.categoryId ?? ''} ${event.title}'.toLowerCase();
+  if (text.contains('exam') || text.contains('study')) return 'graduation_cap';
+  if (text.contains('trip') || text.contains('flight') || text.contains('travel')) {
+    return 'plane';
+  }
+  if (text.contains('birth')) return 'cake';
+  if (text.contains('anniv') || text.contains('love') || text.contains('wedding')) {
+    return 'heart';
+  }
+  if (text.contains('work') || text.contains('job')) return 'briefcase';
+  if (text.contains('habit') || text.contains('quit')) return 'sprout';
+  if (text.contains('health') || text.contains('gym')) return 'heart_pulse';
+  return 'calendar';
+}
+
+double _sinceMilestoneProgress(int absDays) {
+  if (absDays <= 0) return 0.0;
+  var prev = 0;
+  for (final m in _kMilestoneLadder) {
+    if (absDays < m) {
+      final span = (m - prev).clamp(1, 999999);
+      return ((absDays - prev) / span).clamp(0.0, 1.0);
+    }
+    prev = m;
+  }
+  final nextYear = ((absDays ~/ 365) + 1) * 365;
+  final prevYear = (absDays ~/ 365) * 365;
+  final span = (nextYear - prevYear).clamp(1, 999999);
+  return ((absDays - prevYear) / span).clamp(0.0, 1.0);
+}
+
+int _nextMilestoneDays(int absDays) {
+  for (final m in _kMilestoneLadder) {
+    if (absDays < m) return m;
+  }
+  return ((absDays ~/ 365) + 1) * 365;
+}
 
 class EventCard extends StatelessWidget {
   const EventCard({
@@ -60,77 +152,72 @@ class EventCard extends StatelessWidget {
       targetMinutes: event.targetMinutes,
     );
 
+    final isSince = event.mode == EventMode.since;
     final isToday = result.signedDaysDelta == 0;
-    final isMilestone = result.effectiveMode == EventMode.since &&
-        _kMilestones.contains(result.absDays);
-    final isAchieved = isToday || isMilestone;
+    final isPassedUntil = !isSince && result.signedDaysDelta < 0;
 
-    final dateShort = DateFormat('d MMM').format(
-      DateTime(
-        result.resolvedDate.year,
-        result.resolvedDate.month,
-        result.resolvedDate.day,
-      ),
+    final resolvedDt = DateTime(
+      result.resolvedDate.year,
+      result.resolvedDate.month,
+      result.resolvedDate.day,
     );
-    final dateFull = DateFormat('d MMM y').format(
-      DateTime(
-        result.resolvedDate.year,
-        result.resolvedDate.month,
-        result.resolvedDate.day,
-      ),
-    );
+    final dateShort = DateFormat('d MMM').format(resolvedDt);
+    final dateFull = DateFormat('d MMM y').format(resolvedDt);
 
-    final countStr = '${result.absDays}';
-    final unitHeroStr = result.effectiveMode == EventMode.until
-        ? (result.absDays == 1 ? 'day' : 'days')
-        : (result.absDays == 1 ? 'day since' : 'days since');
-    final unitGridStr =
-        result.effectiveMode == EventMode.until ? 'days' : 'since';
+    final countStr = NumberFormat.decimalPattern().format(result.absDays);
+    final unitWord = result.absDays == 1 ? 'day' : 'days';
+    final unitHeroStr = isSince
+        ? (result.absDays == 1 ? 'day since' : 'days since')
+        : unitWord;
 
-    final iconBg = DayCountTokens.iconBgForKey(event.colorKey);
-    final iconFg = DayCountTokens.iconFgForBg(iconBg);
+    final iconKey = _fallbackIconForEvent(event);
+    final chipBg = _categoryTintForEvent(event);
+    const chipFg = Color(0xFF141316);
+
+    final captionShort = isPassedUntil
+        ? 'ago · $dateShort'
+        : isSince
+            ? 'since $dateShort'
+            : 'until $dateShort';
+    final captionFull = isPassedUntil
+        ? 'ago · $dateFull'
+        : isSince
+            ? 'since $dateFull'
+            : 'until $dateFull';
 
     final semanticsLabel = isToday
-        ? '${event.title}, Today, $dateFull.'
-        : '${event.title}, $countStr $unitHeroStr, $dateFull.';
+        ? '${event.title}, Today, $captionFull.'
+        : '${event.title}, $countStr $unitWord, $captionFull.';
+
+    // Progress (0.0 hides tick bar cleanly)
+    double progressValue = 0.0;
+    if (isSince) {
+      progressValue = _sinceMilestoneProgress(result.absDays);
+    } else if (!isPassedUntil && !isToday) {
+      if (start != null) {
+        final total = start.daysUntil(result.resolvedDate);
+        final elapsed = start.daysUntil(today).clamp(0, total);
+        if (total > 0) progressValue = (elapsed / total).clamp(0.0, 1.0);
+      } else if (result.progress != null) {
+        progressValue = result.progress!.clamp(0.0, 1.0);
+      }
+    }
 
     final customApp =
         (appearance != null && !appearance!.isNone) ? appearance : null;
 
-    // 5. Hero card (custom gradient if set, otherwise light pastel blobs on white)
+    // HERO CARD (top, full width, keeps pastel mesh)
     if (isHero) {
-      String? progressLabel;
-      double? barProgress;
-      if (result.effectiveMode == EventMode.until && start != null) {
-        final total = start.daysUntil(result.resolvedDate);
-        final elapsed = start.daysUntil(today).clamp(0, total);
-        if (total > 0) {
-          progressLabel = '$elapsed of $total days';
-          barProgress = result.progress ?? (elapsed / total).clamp(0.0, 1.0);
-        }
-      } else if (result.effectiveMode == EventMode.since &&
-          event.usualGapDays != null &&
-          event.usualGapDays! > 0) {
-        progressLabel = '${result.absDays} of ${event.usualGapDays} days';
-        barProgress = (result.absDays / event.usualGapDays!).clamp(0.0, 1.0);
-      } else if (result.effectiveMode == EventMode.since && !isToday) {
-        const milestones = [
-          7, 14, 30, 50, 100, 150, 200, 250, 300, 365, 500, 730, 1000, 1500, 2000, 3650
-        ];
-        final next = milestones.firstWhere(
-          (m) => m > result.absDays,
-          orElse: () => ((result.absDays ~/ 1000) + 1) * 1000,
-        );
-        progressLabel = 'Next: $next days';
-        barProgress = (result.absDays / next).clamp(0.0, 1.0);
-      }
-
-      final datePrefix =
-          result.effectiveMode == EventMode.since ? 'since' : 'by';
       final heroInk = customApp?.primaryInk ?? DayCountTokens.heroInk;
       final heroSub = customApp?.secondaryInk ?? DayCountTokens.heroSecondary;
-      final heroCircleBg = customApp?.iconCircleBg ?? iconBg;
-      final heroCircleFg = customApp?.iconCircleFg ?? iconFg;
+      final heroCircleBg = customApp?.iconCircleBg ?? chipBg;
+      final heroCircleFg = customApp?.iconCircleFg ?? chipFg;
+
+      final heroProgressText = isSince
+          ? 'Next: ${_nextMilestoneDays(result.absDays)} days'
+          : isPassedUntil
+              ? 'Ended'
+              : '$countStr $unitWord to go';
 
       final heroBody = SizedBox(
         height: 180,
@@ -145,13 +232,13 @@ class EventCard extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: heroCircleBg,
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(11),
                   ),
-                  child: AppIcon(event.icon, size: 18, color: heroCircleFg),
+                  child: AppIcon(iconKey, size: 18, color: heroCircleFg),
                 ),
                 const Spacer(),
                 Text(
-                  isToday ? 'Today' : '$datePrefix $dateFull',
+                  captionFull,
                   style: AppTypography.caption(heroSub),
                 ),
               ],
@@ -184,36 +271,48 @@ class EventCard extends StatelessWidget {
                 ],
               ],
             ),
-            if (barProgress != null) ...[
-              const Spacer(),
+            const Spacer(),
+            if (progressValue <= 0 && !isToday && !isPassedUntil)
               Row(
                 children: [
-                  TickProgressBar(
-                    progress: barProgress,
-                    tickCount: 20,
-                    height: 14,
-                    filledColor: heroInk,
-                    emptyColor: heroInk.withValues(alpha: 0.18),
+                  Text(
+                    'Starts today',
+                    style: AppTypography.caption(heroSub),
+                  ),
+                  const Spacer(),
+                  Text(
+                    heroProgressText,
+                    maxLines: 1,
+                    style: AppTypography.caption(heroSub),
+                  ),
+                ],
+              )
+            else if (isToday)
+              Text(
+                isSince ? 'Day one' : "It's the day",
+                style: AppTypography.caption(heroSub),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: _CalmTickBar(
+                      progress: progressValue,
+                      tickWidth: 4,
+                      tickHeight: 16,
+                      gap: 3,
+                      radius: 2,
+                      baseColor: heroInk,
+                    ),
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  if (progressLabel != null)
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            progressLabel,
-                            maxLines: 1,
-                            style: AppTypography.caption(heroSub),
-                          ),
-                        ),
-                      ),
-                    ),
+                  Text(
+                    heroProgressText,
+                    maxLines: 1,
+                    style: AppTypography.caption(heroSub),
+                  ),
                 ],
               ),
-            ],
           ],
         ),
       );
@@ -251,144 +350,135 @@ class EventCard extends StatelessWidget {
       );
     }
 
-    // 6. Achieved / Today / Milestone black card (white in dark mode)
-    if (isAchieved && isCompactGrid) {
+    // COMPACT CARD (calm, simplified, no tag pills, no black bars, hidden ticks at 0)
+    if (isCompactGrid) {
+      final tickBase =
+          dc.isDark ? const Color(0xFFF5F4F7) : const Color(0xFF141316);
+      final numeralColor = isPassedUntil ? dc.textTertiary : dc.ink;
+
       return Semantics(
         button: true,
         label: semanticsLabel,
         excludeSemantics: true,
         child: RefCard(
-          color: dc.black,
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          radius: AppRadii.cardRadius,
+          padding: const EdgeInsets.all(16),
+          radius: BorderRadius.circular(24),
           onTap: onTap,
           onLongPress: onLongPress,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: dc.onBlack,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(LucideIcons.check, size: 15, color: dc.black),
+              // Row 1: 36dp rounded-square icon chip + optional pin top-right
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: chipBg,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: AppIcon(iconKey, size: 18, color: chipFg),
+                  ),
+                  const Spacer(),
+                  if (event.isPinned)
+                    Icon(
+                      LucideIcons.pin,
+                      size: 13,
+                      color: dc.textTertiary,
+                    ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: 12),
+              // Title (15sp Medium, max 2 lines)
               Text(
                 event.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleGrid(dc.onBlack),
-              ),
-              const Spacer(),
-              Text(
-                isToday ? 'Today' : 'Milestone reached',
-                style: AppTypography.titleGrid(dc.onBlack)
-                    .copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    // 6. 2-column grid white card (or custom gradient card)
-    if (isCompactGrid) {
-      final gridInk = customApp?.primaryInk ?? dc.ink;
-      final gridSub = customApp?.secondaryInk ?? dc.textSecondary;
-      final gridUnit = customApp?.secondaryInk ?? dc.textTertiary;
-      final gridCircleBg = customApp?.iconCircleBg ??
-          (iconBg.toARGB32() == dc.card.toARGB32() ? dc.cardMuted : iconBg);
-      final gridCircleFg = customApp?.iconCircleFg ?? iconFg;
-
-      final gridBody = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (result.progress != null)
-            RingProgress(
-              progress: result.progress!,
-              size: 28,
-              strokeWidth: 2.5,
-              trackColor: customApp != null
-                  ? gridInk.withValues(alpha: 0.2)
-                  : dc.hairline,
-              progressColor: gridInk,
-            )
-          else
-            Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: gridCircleBg,
-                shape: BoxShape.circle,
-              ),
-              child: AppIcon(event.icon, size: 16, color: gridCircleFg),
-            ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            event.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.titleGrid(gridInk),
-          ),
-          const Spacer(),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(countStr, style: AppTypography.gridCount(gridInk)),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
-                  unitGridStr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.unitSmall(gridUnit),
+                style: TextStyle(
+                  fontFamily: AppTypography.family,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  height: 1.2,
+                  color: dc.ink,
                 ),
               ),
+              const SizedBox(height: 2),
+              // Caption directly under title (12sp #7A7A7C)
               Text(
-                dateShort,
-                style: AppTypography.dateSmall(gridSub),
+                captionShort,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: AppTypography.family,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: dc.textSecondary,
+                ),
               ),
+              const Spacer(),
+              // Hero row bottom-left: numeral 36sp + unit 14sp on shared baseline
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomLeft,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      isToday ? 'Today' : countStr,
+                      style: TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 36,
+                        fontWeight: FontWeight.w600,
+                        height: 1.0,
+                        letterSpacing: -1.1,
+                        color: numeralColor,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    if (!isToday) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        unitWord,
+                        style: TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: dc.textTertiary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              // Calm bottom row: Today label OR slim tick bar (hidden at 0 progress)
+              if (isToday) ...[
+                const SizedBox(height: 10),
+                Text(
+                  isSince ? 'Day one' : "It's the day",
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: dc.textSecondary,
+                  ),
+                ),
+              ] else if (progressValue > 0) ...[
+                const SizedBox(height: 10),
+                _CalmTickBar(
+                  progress: progressValue,
+                  tickWidth: 3,
+                  tickHeight: 10,
+                  gap: 3,
+                  radius: 1.5,
+                  baseColor: tickBase,
+                ),
+              ],
             ],
           ),
-        ],
-      );
-
-      if (customApp != null) {
-        return Semantics(
-          button: true,
-          label: semanticsLabel,
-          excludeSemantics: true,
-          child: PressableScale(
-            onTap: onTap,
-            onLongPress: onLongPress,
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: BoxDecoration(
-                gradient: customApp.toGradient(),
-                borderRadius: AppRadii.cardRadius,
-              ),
-              child: gridBody,
-            ),
-          ),
-        );
-      }
-
-      return Semantics(
-        button: true,
-        label: semanticsLabel,
-        excludeSemantics: true,
-        child: RefCard(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          radius: AppRadii.cardRadius,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: gridBody,
         ),
       );
     }
@@ -409,16 +499,14 @@ class EventCard extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 38,
+              height: 38,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: iconBg.toARGB32() == dc.card.toARGB32()
-                    ? dc.cardMuted
-                    : iconBg,
-                shape: BoxShape.circle,
+                color: chipBg,
+                borderRadius: BorderRadius.circular(11),
               ),
-              child: AppIcon(event.icon, size: 18, color: iconFg),
+              child: AppIcon(iconKey, size: 18, color: chipFg),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -433,7 +521,7 @@ class EventCard extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    dateFull,
+                    captionFull,
                     style: AppTypography.dateSmall(dc.textSecondary),
                   ),
                 ],
@@ -446,12 +534,15 @@ class EventCard extends StatelessWidget {
               children: [
                 Text(
                   isToday ? 'Today' : countStr,
-                  style: AppTypography.gridCount(dc.ink, sizeOverride: 28),
+                  style: AppTypography.gridCount(
+                    isPassedUntil ? dc.textTertiary : dc.ink,
+                    sizeOverride: 28,
+                  ),
                 ),
                 if (!isToday) ...[
                   const SizedBox(width: AppSpacing.xs),
                   Text(
-                    result.effectiveMode == EventMode.until ? 'd' : 's',
+                    unitWord,
                     style: AppTypography.unitSmall(dc.textTertiary),
                   ),
                 ],
@@ -460,6 +551,61 @@ class EventCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CalmTickBar extends StatelessWidget {
+  const _CalmTickBar({
+    required this.progress,
+    required this.tickWidth,
+    required this.tickHeight,
+    required this.gap,
+    required this.radius,
+    required this.baseColor,
+  });
+
+  final double progress;
+  final double tickWidth;
+  final double tickHeight;
+  final double gap;
+  final double radius;
+  final Color baseColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final filledColor = baseColor.withValues(alpha: 0.80);
+    final emptyColor = baseColor.withValues(alpha: 0.10);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 120.0;
+        final stride = tickWidth + gap;
+        final count = ((w + gap) / stride).floor().clamp(1, 80);
+        var filled = (progress.clamp(0.0, 1.0) * count).round();
+        if (progress > 0 && filled == 0) filled = 1;
+
+        return SizedBox(
+          height: tickHeight,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < count; i++)
+                Container(
+                  width: tickWidth,
+                  height: tickHeight,
+                  margin: EdgeInsetsDirectional.only(
+                    end: i == count - 1 ? 0 : gap,
+                  ),
+                  decoration: BoxDecoration(
+                    color: i < filled ? filledColor : emptyColor,
+                    borderRadius: BorderRadius.circular(radius),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
