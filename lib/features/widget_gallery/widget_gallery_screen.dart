@@ -6,11 +6,13 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
+import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
 import '../../core/widgets_bridge/widget_sync_service.dart';
+import '../event_editor/card_appearance_sheet.dart';
 
 class WidgetGalleryScreen extends ConsumerStatefulWidget {
   const WidgetGalleryScreen({super.key, this.initialEventId});
@@ -87,6 +89,10 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
     }
 
     final isList = _selectedStyle == WidgetStyle.list;
+    final appearances = ref.watch(allCardAppearancesProvider);
+    final selectedAppearance = selectedEvent != null
+        ? (appearances[selectedEvent.id] ?? const CardAppearance.none())
+        : const CardAppearance.none();
 
     return Scaffold(
       body: Column(
@@ -124,6 +130,7 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: _WidgetPreview(
                     style: _selectedStyle,
+                    appearance: selectedAppearance,
                     title: title,
                     primary: primary,
                     unit: unit,
@@ -180,6 +187,81 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                           ),
                           const SizedBox(width: AppSpacing.sm),
                         ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  RefCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
+                    ),
+                    onTap: () async {
+                      final ev = selectedEvent;
+                      if (ev == null) return;
+                      final picked = await CardAppearanceSheet.show(
+                        context,
+                        initial: selectedAppearance,
+                        previewTitle: title,
+                        previewIcon: iconKey,
+                        previewCount: primary,
+                        previewUnit: isToday ? '' : unit,
+                        previewDate: dateLabel,
+                      );
+                      if (picked != null) {
+                        await ref.read(dayCountActionsProvider).setSetting(
+                              CardAppearance.settingKey(ev.id),
+                              picked.toJsonString(),
+                            );
+                      }
+                    },
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: selectedAppearance.isNone
+                                ? dc.cardMuted
+                                : null,
+                            gradient: selectedAppearance.toGradient(),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: dc.hairline),
+                          ),
+                          child: selectedAppearance.isNone
+                              ? Icon(
+                                  LucideIcons.palette,
+                                  size: 16,
+                                  color: dc.ink,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Appearance',
+                                style: AppTypography.titleRow(dc.ink),
+                              ),
+                              Text(
+                                selectedAppearance.isNone
+                                    ? 'Predefined & custom gradients'
+                                    : selectedAppearance.isCustom
+                                        ? 'Custom gradient'
+                                        : selectedAppearance.presetKey,
+                                style: AppTypography.caption(dc.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          LucideIcons.chevronRight,
+                          size: 18,
+                          color: dc.textSecondary,
+                        ),
                       ],
                     ),
                   ),
@@ -299,6 +381,7 @@ class _SelectPill extends StatelessWidget {
 class _WidgetPreview extends StatelessWidget {
   const _WidgetPreview({
     required this.style,
+    required this.appearance,
     required this.title,
     required this.primary,
     required this.unit,
@@ -312,6 +395,7 @@ class _WidgetPreview extends StatelessWidget {
   });
 
   final WidgetStyle style;
+  final CardAppearance appearance;
   final String title;
   final String primary;
   final String unit;
@@ -370,18 +454,24 @@ class _WidgetPreview extends StatelessWidget {
       );
     }
 
-    final isPastel = style == WidgetStyle.pastel;
-    final isBold = style == WidgetStyle.bold || (!isPastel && isToday);
+    final customGrad = !appearance.isNone ? appearance : null;
+    final isPastel = style == WidgetStyle.pastel && customGrad == null;
+    final isBold =
+        customGrad == null && (style == WidgetStyle.bold || (!isPastel && isToday));
     final bg = isBold ? dc.black : dc.card;
-    final fg = isPastel
-        ? DayCountTokens.heroInk
-        : (isBold ? dc.onBlack : dc.ink);
-    final sub = isPastel
-        ? DayCountTokens.heroSecondary
-        : (isBold ? dc.onBlack.withValues(alpha: 0.65) : dc.textSecondary);
-    final unitColor = isPastel
-        ? DayCountTokens.heroSecondary
-        : (isBold ? dc.onBlack.withValues(alpha: 0.55) : dc.textTertiary);
+    final fg = customGrad != null
+        ? customGrad.primaryInk
+        : (isPastel ? DayCountTokens.heroInk : (isBold ? dc.onBlack : dc.ink));
+    final sub = customGrad != null
+        ? customGrad.secondaryInk
+        : (isPastel
+            ? DayCountTokens.heroSecondary
+            : (isBold ? dc.onBlack.withValues(alpha: 0.65) : dc.textSecondary));
+    final unitColor = customGrad != null
+        ? customGrad.secondaryInk
+        : (isPastel
+            ? DayCountTokens.heroSecondary
+            : (isBold ? dc.onBlack.withValues(alpha: 0.55) : dc.textTertiary));
 
     if (style == WidgetStyle.compact) {
       final compactContent = Row(
@@ -391,15 +481,19 @@ class _WidgetPreview extends StatelessWidget {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: isPastel
-                  ? Colors.white.withValues(alpha: 0.75)
-                  : dc.cardMuted,
+              color: customGrad != null
+                  ? customGrad.iconCircleBg
+                  : (isPastel
+                      ? Colors.white.withValues(alpha: 0.75)
+                      : dc.cardMuted),
               shape: BoxShape.circle,
             ),
             child: AppIcon(
               iconKey,
               size: 16,
-              color: isPastel ? DayCountTokens.heroInk : dc.ink,
+              color: customGrad != null
+                  ? customGrad.iconCircleFg
+                  : (isPastel ? DayCountTokens.heroInk : dc.ink),
             ),
           ),
           const SizedBox(width: 12),
@@ -444,7 +538,8 @@ class _WidgetPreview extends StatelessWidget {
         height: 76,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         decoration: BoxDecoration(
-          color: bg,
+          color: customGrad == null ? bg : null,
+          gradient: customGrad?.toGradient(),
           borderRadius: BorderRadius.circular(22),
         ),
         child: compactContent,
@@ -459,15 +554,19 @@ class _WidgetPreview extends StatelessWidget {
           height: 32,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isPastel
-                ? Colors.white.withValues(alpha: 0.85)
-                : (isBold ? dc.onBlack.withValues(alpha: 0.14) : dc.cardMuted),
+            color: customGrad != null
+                ? customGrad.iconCircleBg
+                : (isPastel
+                    ? Colors.white.withValues(alpha: 0.85)
+                    : (isBold
+                        ? dc.onBlack.withValues(alpha: 0.14)
+                        : dc.cardMuted)),
             shape: BoxShape.circle,
           ),
           child: AppIcon(
             iconKey,
             size: 15,
-            color: fg,
+            color: customGrad?.iconCircleFg ?? fg,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -518,7 +617,8 @@ class _WidgetPreview extends StatelessWidget {
       height: 172,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: bg,
+        color: customGrad == null ? bg : null,
+        gradient: customGrad?.toGradient(),
         borderRadius: AppRadii.widgetRadius,
       ),
       child: squareContent,
