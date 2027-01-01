@@ -114,13 +114,16 @@ class _IconPickerSheetState extends ConsumerState<IconPickerSheet> {
 
   List<AppIconChoice> _filteredIcons() {
     if (_query.trim().isNotEmpty) {
-      return kAppIconChoices.where((c) => c.matches(_query)).toList();
+      return kAllIconChoices.where((c) => c.matches(_query)).toList();
     }
     final cat = kIconCategories[_categoryIdx];
+    if (cat == 'All') {
+      return kAllIconChoices;
+    }
     if (cat == 'Recent') {
       final result = <AppIconChoice>[];
       for (final k in _recentKeys) {
-        final match = kAppIconChoices.where((c) => c.key == k);
+        final match = kAllIconChoices.where((c) => c.key == k);
         if (match.isNotEmpty) result.add(match.first);
       }
       return result.isEmpty ? kAppIconChoices.take(12).toList() : result;

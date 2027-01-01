@@ -1,8 +1,11 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'all_lucide_icons.dart';
+
 const kIconCategories = <String>[
   'Recent',
+  'All',
   'Events',
   'Travel',
   'Study',
@@ -184,8 +187,29 @@ final Map<String, IconData> _iconMap = {
   for (final c in kAppIconChoices) c.key: c.data,
 };
 
+/// Complete searchable list: curated tagged icons first, plus all remaining 2,400+ Lucide icons.
+final List<AppIconChoice> kAllIconChoices = () {
+  final curatedKeys = {for (final c in kAppIconChoices) c.key};
+  final extras = <AppIconChoice>[];
+  for (final entry in kAllLucideIcons.entries) {
+    if (curatedKeys.contains(entry.key)) continue;
+    final words = entry.key.split('_').where((w) => w.isNotEmpty).toList();
+    extras.add(
+      AppIconChoice(
+        key: entry.key,
+        label: lucideIconLabel(entry.key),
+        category: 'All',
+        keywords: words,
+        data: entry.value,
+      ),
+    );
+  }
+  return [...kAppIconChoices, ...extras];
+}();
+
 IconData appIconData(String key) {
   return _iconMap[key] ??
+      kAllLucideIcons[key] ??
       switch (key) {
         '✈️' => LucideIcons.plane,
         '📚' => LucideIcons.bookOpen,
