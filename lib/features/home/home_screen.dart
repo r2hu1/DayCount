@@ -273,11 +273,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final allEvents = eventsAsync.value ?? const <DayEvent>[];
     final activeAll = allEvents.where((e) => !e.isArchived).toList();
+    final usedCategoryIds = activeAll
+        .map((e) => e.categoryId)
+        .whereType<String>()
+        .toSet();
+    final visibleCategories =
+        categories.where((c) => usedCategoryIds.contains(c.id)).toList();
     final upcomingCount =
         activeAll.where((e) => e.mode == EventMode.until).length;
     final sinceCount = activeAll.where((e) => e.mode == EventMode.since).length;
 
-    final items = _filterAndSort(allEvents, settings.sortOrder, categories);
+    final tabLabels = [
+      'All',
+      'Until',
+      'Since',
+      ...visibleCategories.map((c) => c.name),
+    ];
+    final safeTabIndex = _selectedTabIndex.clamp(0, tabLabels.length - 1);
+    if (safeTabIndex != _selectedTabIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _selectedTabIndex = safeTabIndex);
+      });
+    }
+
+    final items =
+        _filterAndSort(allEvents, settings.sortOrder, visibleCategories);
     // Hero event: first pinned, or nearest upcoming Until event
     DayEvent? hero;
     if (items.isNotEmpty) {
@@ -291,13 +311,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     final rest =
         hero == null ? const <DayEvent>[] : items.where((e) => e.id != hero!.id).toList();
-
-    final tabLabels = [
-      'All',
-      'Until',
-      'Since',
-      ...categories.map((c) => c.name),
-    ];
 
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final gridCols = textScale >= 1.6 ? 1 : 2;
@@ -416,7 +429,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           SliverToBoxAdapter(
             child: RefTextTabs(
               labels: tabLabels,
-              selectedIndex: _selectedTabIndex,
+              selectedIndex: safeTabIndex,
               onSelected: (i) => setState(() => _selectedTabIndex = i),
             ),
           ),
