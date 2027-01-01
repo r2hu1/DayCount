@@ -211,9 +211,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 label: event.isPinned ? 'Unpin' : 'Pin to top',
                 onTap: () async {
                   Navigator.of(ctx).pop();
-                  await actions.upsertEvent(
+                  await actions.updateEventFields(
+                    event.id,
                     DayEventsCompanion(
-                      id: Value(event.id),
                       isPinned: Value(!event.isPinned),
                       updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
                     ),
@@ -233,9 +233,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 label: event.isArchived ? 'Unarchive' : 'Archive',
                 onTap: () async {
                   Navigator.of(ctx).pop();
-                  await actions.upsertEvent(
+                  await actions.updateEventFields(
+                    event.id,
                     DayEventsCompanion(
-                      id: Value(event.id),
                       isArchived: Value(!event.isArchived),
                       updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
                     ),
@@ -247,7 +247,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 label: 'Delete',
                 destructive: true,
                 onTap: () async {
-                  Navigator.of(ctx).pop();
+                  final navigator = Navigator.of(ctx);
+                  navigator.pop();
                   await actions.softDeleteEvent(event.id);
                   if (!mounted) return;
                   showRefSnackbar(

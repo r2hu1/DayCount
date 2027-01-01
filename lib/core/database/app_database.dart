@@ -98,6 +98,11 @@ class AppDatabase extends _$AppDatabase {
     return into(dayEvents).insertOnConflictUpdate(entry);
   }
 
+  /// Partial update by ID (avoids NOT NULL failures from INSERT ON CONFLICT).
+  Future<void> updateEventFields(String id, DayEventsCompanion fields) {
+    return (update(dayEvents)..where((t) => t.id.equals(id))).write(fields);
+  }
+
   Future<void> softDeleteEvent(String id, int nowMs) {
     return (update(dayEvents)..where((t) => t.id.equals(id))).write(
       DayEventsCompanion(

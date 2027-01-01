@@ -111,9 +111,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
         note: Value(res.note),
       ),
     );
-    await actions.upsertEvent(
+    await actions.updateEventFields(
+      event.id,
       DayEventsCompanion(
-        id: Value(event.id),
         targetDate: Value(res.resetDate.toIsoString()),
         updatedAt: Value(nowMs),
       ),
@@ -127,9 +127,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
       actionLabel: 'Undo',
       onAction: () async {
         await db.deleteResetLog(logId);
-        await actions.upsertEvent(
+        await actions.updateEventFields(
+          event.id,
           DayEventsCompanion(
-            id: Value(event.id),
             targetDate: Value(oldTargetDate),
             updatedAt: Value(oldUpdatedAt),
           ),
@@ -177,9 +177,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                 label: event.isPinned ? 'Unpin' : 'Pin to top',
                 onTap: () async {
                   Navigator.of(ctx).pop();
-                  await actions.upsertEvent(
+                  await actions.updateEventFields(
+                    event.id,
                     DayEventsCompanion(
-                      id: Value(event.id),
                       isPinned: Value(!event.isPinned),
                       updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
                     ),
@@ -207,9 +207,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                 label: event.isArchived ? 'Unarchive' : 'Archive',
                 onTap: () async {
                   Navigator.of(ctx).pop();
-                  await actions.upsertEvent(
+                  await actions.updateEventFields(
+                    event.id,
                     DayEventsCompanion(
-                      id: Value(event.id),
                       isArchived: Value(!event.isArchived),
                       updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
                     ),

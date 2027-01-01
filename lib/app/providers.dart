@@ -168,6 +168,11 @@ class DayCountActions {
     await syncSideEffects();
   }
 
+  Future<void> updateEventFields(String id, DayEventsCompanion fields) async {
+    await _db.updateEventFields(id, fields);
+    await syncSideEffects();
+  }
+
   Future<void> softDeleteEvent(String id) async {
     await _db.softDeleteEvent(id, DateTime.now().millisecondsSinceEpoch);
     await syncSideEffects();
