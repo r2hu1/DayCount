@@ -208,7 +208,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 RefCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
                   ),
                   child: _DropdownRow<EventSortOrder>(
                     label: 'Sort dates',
@@ -224,7 +223,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 RefCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
                   ),
                   child: Column(
                     children: [
@@ -273,7 +271,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 RefCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
                   ),
                   child: Column(
                     children: [
@@ -287,7 +284,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                       ),
-                      const RefHairline(),
+                      const _IndentedHairline(),
                       _NavRow(
                         icon: LucideIcons.refreshCw,
                         title: 'Refresh all widgets',
@@ -301,7 +298,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           );
                         },
                       ),
-                      const RefHairline(),
+                      const _IndentedHairline(),
                       _NavRow(
                         icon: LucideIcons.battery,
                         title: 'Battery settings',
@@ -317,7 +314,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 RefCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
                   ),
                   child: Column(
                     children: [
@@ -327,21 +323,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         subtitle: 'Save all your dates to a file you choose.',
                         onTap: _exportJson,
                       ),
-                      const RefHairline(),
+                      const _IndentedHairline(),
                       _NavRow(
                         icon: LucideIcons.fileSpreadsheet,
                         title: 'Export spreadsheet (CSV)',
                         subtitle: 'UTF-8 spreadsheet of your dates.',
                         onTap: _exportCsv,
                       ),
-                      const RefHairline(),
+                      const _IndentedHairline(),
                       _NavRow(
                         icon: LucideIcons.upload,
                         title: 'Import backup',
                         subtitle: 'Restore from a JSON backup file.',
                         onTap: _importJson,
                       ),
-                      const RefHairline(),
+                      const _IndentedHairline(),
                       _NavRow(
                         icon: LucideIcons.archive,
                         title: 'Archived',
@@ -352,7 +348,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                       ),
-                      const RefHairline(),
+                      const _IndentedHairline(),
                       _NavRow(
                         icon: LucideIcons.trash2,
                         title: 'Recently deleted',
@@ -447,6 +443,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
+class _IndentedHairline extends StatelessWidget {
+  const _IndentedHairline();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 1,
+      margin: const EdgeInsetsDirectional.only(start: 36),
+      color: context.dc.hairline,
+    );
+  }
+}
+
 class _Label extends StatelessWidget {
   const _Label(this.text);
   final String text;
@@ -522,13 +531,16 @@ class _NavRow extends StatelessWidget {
     return PressableScale(
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: const BoxConstraints(minHeight: 60),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: dc.ink),
-              const SizedBox(width: AppSpacing.md),
+              SizedBox(
+                width: 22,
+                child: Icon(icon, size: 19, color: dc.ink),
+              ),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -545,6 +557,7 @@ class _NavRow extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               Icon(LucideIcons.chevronRight, size: 18, color: dc.textSecondary),
             ],
           ),
