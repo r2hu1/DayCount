@@ -3,11 +3,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
-import '../../core/design_system/app_icons.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
-import '../../core/models/presets.dart';
-import '../event_editor/add_edit_event_sheet.dart';
+import 'preset_picker_slide.dart';
 import 'widget_preview_mockup.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -68,12 +66,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              // Back icon (screens 2–5), 5 progress dots, Skip (screens 1–4)
+              // Back chevron left, centered progress dots, Skip right
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(
                   AppSpacing.md,
                   AppSpacing.sm,
-                  AppSpacing.screen,
+                  AppSpacing.md,
                   AppSpacing.sm,
                 ),
                 child: Row(
@@ -91,34 +89,39 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             )
                           : null,
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    for (var i = 0; i < 5; i++)
-                      AnimatedContainer(
-                        duration: AppMotion.fast,
-                        width: i == _page ? 18 : 6,
-                        height: 6,
-                        margin: const EdgeInsetsDirectional.only(
-                          end: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: i <= _page ? dc.ink : dc.track,
-                          borderRadius: AppRadii.pillRadius,
-                        ),
-                      ),
                     const Spacer(),
-                    if (_page < 4)
-                      PressableScale(
-                        onTap: () => _goTo(4),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < 5; i++)
+                          AnimatedContainer(
+                            duration: AppMotion.fast,
+                            width: i == _page ? 18 : 6,
+                            height: 6,
+                            margin: EdgeInsetsDirectional.only(
+                              end: i == 4 ? 0 : 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: i <= _page ? dc.ink : dc.track,
+                              borderRadius: AppRadii.pillRadius,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: PressableScale(
+                          onTap: _page < 4 ? () => _goTo(4) : _skipAll,
                           child: Text(
                             'Skip',
                             style: AppTypography.tab(dc.textSecondary),
                           ),
                         ),
-                      )
-                    else
-                      const SizedBox(height: 36),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -132,16 +135,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const _Slide2(),
                     const _Slide3(),
                     const _Slide4(),
-                    _Slide5(
-                      onPickPreset: (preset) {
-                        AddEditEventSheet.show(
-                          context,
-                          initialPreset: preset,
-                          isOnboarding: true,
-                        );
-                      },
-                      onSkipForNow: _skipAll,
-                    ),
+                    const PresetPickerSlide(),
                   ],
                 ),
               ),
@@ -392,103 +386,6 @@ class _Slide4 extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _Slide5 extends StatelessWidget {
-  const _Slide5({
-    required this.onPickPreset,
-    required this.onSkipForNow,
-  });
-
-  final ValueChanged<EventPreset> onPickPreset;
-  final VoidCallback onSkipForNow;
-
-  @override
-  Widget build(BuildContext context) {
-    final dc = context.dc;
-    final choices = [
-      ('exam', 'Exam'),
-      ('trip', 'Trip'),
-      ('birthday', 'Birthday'),
-      ('anniversary', 'Anniversary'),
-      ('job_started', 'New job'),
-      ('quit_habit', 'Quit habit'),
-      ('bike_service', 'Bike service'),
-      ('custom', 'Something else'),
-    ];
-
-    return Padding(
-      padding: AppSpacing.screenHorizontal,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'What do you want to count?',
-            style: AppTypography.titleScreen(dc.ink).copyWith(fontSize: 36),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Expanded(
-            child: GridView.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisSpacing: AppSpacing.xl,
-                crossAxisSpacing: AppSpacing.sm,
-                childAspectRatio: 0.78,
-              ),
-              itemCount: choices.length,
-              itemBuilder: (_, idx) {
-                final (id, label) = choices[idx];
-                final preset = kEventPresets.firstWhere((p) => p.id == id);
-                return PressableScale(
-                  haptic: true,
-                  onTap: () => onPickPreset(preset),
-                  child: Column(
-                    children: [
-                      Builder(
-                        builder: (_) {
-                          final bg = DayCountTokens.iconSwatches[
-                              (idx + 1) % (DayCountTokens.iconSwatches.length - 1)].color;
-                          return PastelAvatar(
-                            color: bg,
-                            child: AppIcon(
-                              preset.icon,
-                              size: 22,
-                              color: DayCountTokens.iconFgForBg(bg),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.caption(dc.ink),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-          PrimaryPillButton(
-            label: 'Skip for now',
-            onPressed: onSkipForNow,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Center(
-            child: Text(
-              'Free forever · Offline · No account',
-              style: AppTypography.caption(dc.textTertiary),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-        ],
-      ),
     );
   }
 }
