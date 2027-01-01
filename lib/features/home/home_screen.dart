@@ -1,8 +1,5 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +7,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
-import '../../core/design_system/tear_off_components.dart';
+import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
@@ -29,33 +26,13 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  EventFilter _filter = EventFilter.all;
-  String? _selectedCategoryId;
+  int _selectedTabIndex = 0;
   bool _searchOpen = false;
-  bool _showPrimaryButton = true;
   final _searchController = TextEditingController();
-  final _scrollController = ScrollController();
   String _query = '';
 
   @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-  }
-
-  void _onScroll() {
-    final direction = _scrollController.position.userScrollDirection;
-    if (direction == ScrollDirection.reverse && _showPrimaryButton) {
-      setState(() => _showPrimaryButton = false);
-    } else if (direction == ScrollDirection.forward && !_showPrimaryButton) {
-      setState(() => _showPrimaryButton = true);
-    }
-  }
-
-  @override
   void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -71,19 +48,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final settings = ref.read(appSettingsProvider);
 
     final filtered = events.where((e) {
-      if (_filter == EventFilter.archived) {
-        if (!e.isArchived) return false;
-      } else {
-        if (e.isArchived) return false;
-        if (_filter == EventFilter.until && e.mode != EventMode.until) {
+      if (e.isArchived) return false;
+      if (_selectedTabIndex == 1 && e.mode != EventMode.until) return false;
+      if (_selectedTabIndex == 2 && e.mode != EventMode.since) return false;
+      if (_selectedTabIndex >= 3) {
+        final catIdx = _selectedTabIndex - 3;
+        if (catIdx < categories.length && e.categoryId != categories[catIdx].id) {
           return false;
         }
-        if (_filter == EventFilter.since && e.mode != EventMode.since) {
-          return false;
-        }
-      }
-      if (_selectedCategoryId != null && e.categoryId != _selectedCategoryId) {
-        return false;
       }
       if (q.isNotEmpty) {
         final inTitle = e.title.toLowerCase().contains(q);
@@ -136,42 +108,50 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final dc = context.dc;
     await showModalBottomSheet(
       context: context,
-      showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+          padding: const EdgeInsets.all(AppSpacing.screen),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.screen,
-                  AppSpacing.xs,
-                  AppSpacing.screen,
-                  AppSpacing.md,
-                ),
-                child: Text(
-                  'Sort dates',
-                  style: AppTypography.headlineSmall(dc.ink),
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: dc.track,
+                    borderRadius: AppRadii.pillRadius,
+                  ),
                 ),
               ),
-              const HairlineDivider(),
+              const SizedBox(height: AppSpacing.lg),
+              Text('Sort dates', style: AppTypography.titleBar(dc.ink)),
+              const SizedBox(height: AppSpacing.md),
               for (final order in EventSortOrder.values) ...[
-                ListTile(
-                  contentPadding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.screen,
-                  ),
-                  title: Text(order.label, style: AppTypography.bodyLarge(dc.ink)),
-                  trailing: order == current
-                      ? Icon(LucideIcons.check, size: 20, color: dc.accent)
-                      : null,
+                PressableScale(
+                  haptic: true,
                   onTap: () {
                     actions.setSetting('sortOrder', order.name);
                     Navigator.of(ctx).pop();
                   },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            order.label,
+                            style: AppTypography.titleRow(dc.ink),
+                          ),
+                        ),
+                        if (order == current)
+                          Icon(LucideIcons.check, size: 20, color: dc.ink),
+                      ],
+                    ),
+                  ),
                 ),
-                const HairlineDivider(indent: AppSpacing.screen),
+                const RefHairline(),
               ],
             ],
           ),
@@ -180,105 +160,106 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Future<void> _showLongPressMenu(DayEvent event) async {
+  Future<void> _showActionSheet(DayEvent event) async {
     final actions = ref.read(dayCountActionsProvider);
     final dc = context.dc;
     await showModalBottomSheet(
       context: context,
-      showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ListTile(
-              contentPadding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.screen,
-              ),
-              leading: AppIcon(event.icon, size: 22, color: dc.ink),
-              title: Text(event.title, style: AppTypography.titleMedium(dc.ink)),
-            ),
-            const HairlineDivider(),
-            ListTile(
-              contentPadding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.screen,
-              ),
-              leading: Icon(LucideIcons.pin, size: 20, color: dc.ink),
-              title: Text(event.isPinned ? 'Unpin' : 'Pin to top'),
-              onTap: () async {
-                Navigator.of(ctx).pop();
-                await actions.upsertEvent(
-                  DayEventsCompanion(
-                    id: Value(event.id),
-                    isPinned: Value(!event.isPinned),
-                    updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.screen),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: dc.track,
+                    borderRadius: AppRadii.pillRadius,
                   ),
-                );
-              },
-            ),
-            const HairlineDivider(indent: AppSpacing.screen),
-            ListTile(
-              contentPadding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.screen,
+                ),
               ),
-              leading: Icon(LucideIcons.pencil, size: 20, color: dc.ink),
-              title: const Text('Edit'),
-              onTap: () {
-                Navigator.of(ctx).pop();
-                AddEditEventSheet.show(context, existingEvent: event);
-              },
-            ),
-            const HairlineDivider(indent: AppSpacing.screen),
-            ListTile(
-              contentPadding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.screen,
-              ),
-              leading: Icon(LucideIcons.archive, size: 20, color: dc.ink),
-              title: Text(event.isArchived ? 'Unarchive' : 'Archive'),
-              onTap: () async {
-                Navigator.of(ctx).pop();
-                await actions.upsertEvent(
-                  DayEventsCompanion(
-                    id: Value(event.id),
-                    isArchived: Value(!event.isArchived),
-                    updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: dc.cardMuted,
+                      shape: BoxShape.circle,
+                    ),
+                    child: AppIcon(event.icon, size: 18, color: dc.ink),
                   ),
-                );
-              },
-            ),
-            const HairlineDivider(indent: AppSpacing.screen),
-            ListTile(
-              contentPadding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.screen,
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      event.title,
+                      style: AppTypography.titleCard(dc.ink),
+                    ),
+                  ),
+                ],
               ),
-              leading: Icon(LucideIcons.trash2, size: 20, color: dc.error),
-              title: Text(
-                'Delete',
-                style: AppTypography.bodyLarge(dc.error),
+              const SizedBox(height: AppSpacing.lg),
+              const RefHairline(),
+              _SheetAction(
+                icon: LucideIcons.pin,
+                label: event.isPinned ? 'Unpin' : 'Pin to top',
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  await actions.upsertEvent(
+                    DayEventsCompanion(
+                      id: Value(event.id),
+                      isPinned: Value(!event.isPinned),
+                      updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+                    ),
+                  );
+                },
               ),
-              onTap: () async {
-                Navigator.of(ctx).pop();
-                await _deleteWithUndo(event);
-              },
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _deleteWithUndo(DayEvent event) async {
-    final actions = ref.read(dayCountActionsProvider);
-    await actions.softDeleteEvent(event.id);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 5),
-        content: const Text('Date deleted'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () => actions.restoreEvent(event.id),
+              _SheetAction(
+                icon: LucideIcons.pencil,
+                label: 'Edit',
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  AddEditEventSheet.show(context, existingEvent: event);
+                },
+              ),
+              _SheetAction(
+                icon: LucideIcons.archive,
+                label: event.isArchived ? 'Unarchive' : 'Archive',
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  await actions.upsertEvent(
+                    DayEventsCompanion(
+                      id: Value(event.id),
+                      isArchived: Value(!event.isArchived),
+                      updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+                    ),
+                  );
+                },
+              ),
+              _SheetAction(
+                icon: LucideIcons.trash2,
+                label: 'Delete',
+                destructive: true,
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  await actions.softDeleteEvent(event.id);
+                  if (!mounted) return;
+                  showRefSnackbar(
+                    context,
+                    'Date deleted',
+                    actionLabel: 'Undo',
+                    onAction: () => actions.restoreEvent(event.id),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -290,51 +271,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final settings = ref.watch(appSettingsProvider);
     final eventsAsync = ref.watch(allEventsProvider);
     final categories = ref.watch(categoriesProvider).value ?? const [];
-    final actions = ref.read(dayCountActionsProvider);
-
     final allEvents = eventsAsync.value ?? const <DayEvent>[];
-    final hasArchived = allEvents.any((e) => e.isArchived);
+    final activeAll = allEvents.where((e) => !e.isArchived).toList();
+    final upcomingCount =
+        activeAll.where((e) => e.mode == EventMode.until).length;
+    final sinceCount = activeAll.where((e) => e.mode == EventMode.since).length;
+
     final items = _filterAndSort(allEvents, settings.sortOrder, categories);
-    final pinned = _filter == EventFilter.archived
-        ? const <DayEvent>[]
-        : items.where((e) => e.isPinned).toList();
-    final regular = _filter == EventFilter.archived
-        ? items
-        : items.where((e) => !e.isPinned).toList();
-    final todayLine = DateFormat('EEEE, d MMMM').format(DateTime.now());
+    // Hero event: first pinned, or nearest upcoming Until event
+    DayEvent? hero;
+    if (items.isNotEmpty) {
+      hero = items.firstWhere(
+        (e) => e.isPinned,
+        orElse: () => items.firstWhere(
+          (e) => e.mode == EventMode.until,
+          orElse: () => items.first,
+        ),
+      );
+    }
+    final rest =
+        hero == null ? const <DayEvent>[] : items.where((e) => e.id != hero!.id).toList();
+
+    final tabLabels = [
+      'All',
+      'Until',
+      'Since',
+      ...categories.map((c) => c.name),
+    ];
+
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final gridCols = textScale >= 1.6 ? 1 : 2;
 
     return Scaffold(
-      body: Stack(
-        children: [
-          CustomScrollView(
-            controller: _scrollController,
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                toolbarHeight: 64,
-                titleSpacing: AppSpacing.screen,
-                title: _searchOpen
-                    ? TextField(
-                        controller: _searchController,
-                        autofocus: true,
-                        style: AppTypography.bodyLarge(dc.ink),
-                        decoration: const InputDecoration(
-                          hintText: 'Search dates, notes, categories',
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                        ),
-                        onChanged: (v) => setState(() => _query = v),
-                      )
-                    : Text('DayCount', style: AppTypography.headlineLarge(dc.ink)),
-                actions: [
-                  IconButton(
-                    tooltip: _searchOpen ? 'Close search' : 'Search',
-                    icon: Icon(
-                      _searchOpen ? LucideIcons.x : LucideIcons.search,
-                      size: 22,
+      body: CustomScrollView(
+        slivers: [
+          // Reference top row: user/settings left, plus right (no AppBar, no FAB!)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.md,
+                MediaQuery.paddingOf(context).top + AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  CircleIconButton(
+                    icon: LucideIcons.settings,
+                    tooltip: 'Settings',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
                     ),
-                    onPressed: () {
+                  ),
+                  const Spacer(),
+                  CircleIconButton(
+                    icon: _searchOpen ? LucideIcons.x : LucideIcons.search,
+                    tooltip: 'Search',
+                    onTap: () {
                       setState(() {
                         _searchOpen = !_searchOpen;
                         if (!_searchOpen) {
@@ -344,463 +337,300 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       });
                     },
                   ),
-                  IconButton(
+                  CircleIconButton(
+                    icon: LucideIcons.layoutGrid,
                     tooltip: 'Widgets',
-                    icon: const Icon(LucideIcons.layoutGrid, size: 22),
-                    onPressed: () => Navigator.of(context).push(
+                    onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const WidgetGalleryScreen(),
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Settings',
-                    icon: const Icon(LucideIcons.settings, size: 22),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                    ),
+                  CircleIconButton(
+                    icon: LucideIcons.slidersHorizontal,
+                    tooltip: 'Sort',
+                    onTap: () => _showSortSheet(settings.sortOrder),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-              ),
-
-              // Editorial today line
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.screen,
-                    0,
-                    AppSpacing.screen,
-                    AppSpacing.md,
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        todayLine,
-                        style: AppTypography.caption(dc.inkSecondary),
-                      ),
-                      const Spacer(),
-                      InkWell(
-                        onTap: () => _showSortSheet(settings.sortOrder),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xs,
-                          ),
-                          child: Text(
-                            settings.sortOrder.label,
-                            style: AppTypography.caption(dc.inkSecondary),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        tooltip: settings.isGridLayout
-                            ? 'Switch to list'
-                            : 'Switch to grid',
-                        icon: Icon(
-                          settings.isGridLayout
-                              ? LucideIcons.list
-                              : LucideIcons.grid2x2,
-                          size: 16,
-                          color: dc.inkSecondary,
-                        ),
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          actions.setSetting(
-                            'isGridLayout',
-                            (!settings.isGridLayout).toString(),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Text tabs filter row with vermilion underline
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 44,
-                  child: ListView(
-                    padding: AppSpacing.screenHorizontal,
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _FilterTab(
-                        label: 'All',
-                        selected: _filter == EventFilter.all &&
-                            _selectedCategoryId == null,
-                        onTap: () => setState(() {
-                          _filter = EventFilter.all;
-                          _selectedCategoryId = null;
-                        }),
-                      ),
-                      _FilterTab(
-                        label: 'Until',
-                        selected: _filter == EventFilter.until &&
-                            _selectedCategoryId == null,
-                        onTap: () => setState(() {
-                          _filter = EventFilter.until;
-                          _selectedCategoryId = null;
-                        }),
-                      ),
-                      _FilterTab(
-                        label: 'Since',
-                        selected: _filter == EventFilter.since &&
-                            _selectedCategoryId == null,
-                        onTap: () => setState(() {
-                          _filter = EventFilter.since;
-                          _selectedCategoryId = null;
-                        }),
-                      ),
-                      if (hasArchived)
-                        _FilterTab(
-                          label: 'Archived',
-                          selected: _filter == EventFilter.archived &&
-                              _selectedCategoryId == null,
-                          onTap: () => setState(() {
-                            _filter = EventFilter.archived;
-                            _selectedCategoryId = null;
-                          }),
-                        ),
-                      for (final cat in categories)
-                        _FilterTab(
-                          label: cat.name,
-                          selected: _selectedCategoryId == cat.id,
-                          onTap: () => setState(() {
-                            _selectedCategoryId =
-                                _selectedCategoryId == cat.id ? null : cat.id;
-                          }),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: HairlineDivider()),
-
-              if (allEvents.isEmpty && eventsAsync.hasValue)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _EmptyState(
-                    onAddPreset: (preset) => AddEditEventSheet.show(
-                      context,
-                      initialPreset: preset,
-                    ),
-                  ),
-                )
-              else if (items.isEmpty && _query.isNotEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'No dates match "$_query".',
-                          style: AppTypography.titleMedium(dc.ink),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        TextButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
-                          child: const Text('Clear search'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else ...[
-                if (pinned.isNotEmpty) ...[
-                  SliverPadding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.screen,
-                      AppSpacing.lg,
-                      AppSpacing.screen,
-                      AppSpacing.sm,
-                    ),
-                    sliver: SliverList.separated(
-                      itemCount: pinned.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppSpacing.md),
-                      itemBuilder: (_, idx) {
-                        final e = pinned[idx];
-                        return EventCard(
-                          event: e,
-                          settings: settings,
-                          isHero: true,
-                          onTap: () => _openDetail(e),
-                          onLongPress: () => _showLongPressMenu(e),
-                        );
-                      },
-                    ),
+                  CircleIconButton(
+                    icon: LucideIcons.plus,
+                    tooltip: 'New date',
+                    onTap: () => AddEditEventSheet.show(context),
                   ),
                 ],
-
-                if (settings.isGridLayout)
-                  SliverPadding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.screen,
-                      AppSpacing.lg,
-                      AppSpacing.screen,
-                      AppSpacing.huge,
-                    ),
-                    sliver: SliverGrid.builder(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: AppSpacing.md,
-                        crossAxisSpacing: AppSpacing.md,
-                        childAspectRatio: 0.91,
-                      ),
-                      itemCount: regular.length,
-                      itemBuilder: (_, idx) {
-                        final e = regular[idx];
-                        return EventCard(
-                          event: e,
-                          settings: settings,
-                          isCompactGrid: true,
-                          onTap: () => _openDetail(e),
-                          onLongPress: () => _showLongPressMenu(e),
-                        );
-                      },
-                    ),
-                  )
-                else
-                  SliverList.builder(
-                    itemCount: regular.length,
-                    itemBuilder: (_, idx) {
-                      final e = regular[idx];
-                      return Dismissible(
-                        key: ValueKey('ev-${e.id}'),
-                        confirmDismiss: (dir) async {
-                          if (dir == DismissDirection.startToEnd) {
-                            await actions.upsertEvent(
-                              DayEventsCompanion(
-                                id: Value(e.id),
-                                isPinned: Value(!e.isPinned),
-                                updatedAt: Value(
-                                  DateTime.now().millisecondsSinceEpoch,
-                                ),
-                              ),
-                            );
-                            return false;
-                          } else {
-                            await _deleteWithUndo(e);
-                            return true;
-                          }
-                        },
-                        background: Container(
-                          color: dc.surfaceAlt,
-                          alignment: AlignmentDirectional.centerStart,
-                          padding: const EdgeInsetsDirectional.only(
-                            start: AppSpacing.screen,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(LucideIcons.pin, size: 18, color: dc.ink),
-                              const SizedBox(width: AppSpacing.sm),
-                              Text(
-                                e.isPinned ? 'Unpin' : 'Pin',
-                                style: AppTypography.labelLarge(dc.ink),
-                              ),
-                            ],
-                          ),
-                        ),
-                        secondaryBackground: Container(
-                          color: dc.surfaceAlt,
-                          alignment: AlignmentDirectional.centerEnd,
-                          padding: const EdgeInsetsDirectional.only(
-                            end: AppSpacing.screen,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Delete',
-                                style: AppTypography.labelLarge(dc.error),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Icon(LucideIcons.trash2, size: 18, color: dc.error),
-                            ],
-                          ),
-                        ),
-                        child: EventCard(
-                          event: e,
-                          settings: settings,
-                          onTap: () => _openDetail(e),
-                          onLongPress: () => _showLongPressMenu(e),
-                        ),
-                      );
-                    },
-                  ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 112)),
-              ],
-            ],
-          ),
-
-          // Primary action button (filled ink, radius 12, height 52, hides on scroll down)
-          PositionedDirectional(
-            end: AppSpacing.screen,
-            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.screen,
-            child: AnimatedSlide(
-              duration: AppMotion.standard,
-              curve: AppMotion.easeOut,
-              offset: _showPrimaryButton ? Offset.zero : const Offset(0, 1.8),
-              child: AnimatedOpacity(
-                duration: AppMotion.standard,
-                opacity: _showPrimaryButton ? 1 : 0,
-                child: PrimaryInkButton(
-                  label: 'New date',
-                  icon: LucideIcons.plus,
-                  expand: false,
-                  onPressed: () => AddEditEventSheet.show(context),
-                ),
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
 
-class _FilterTab extends StatelessWidget {
-  const _FilterTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final dc = context.dc;
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: AppSpacing.xl),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Text(
-              label,
-              style: AppTypography.labelLarge(
-                selected ? dc.ink : dc.inkSecondary,
+          // Title & subtitle
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: AppSpacing.screenHorizontal,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('DayCount', style: AppTypography.titleScreen(dc.ink)),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    '$upcomingCount upcoming · $sinceCount since',
+                    style: AppTypography.subtitle(dc.textSecondary),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            AnimatedContainer(
-              duration: AppMotion.fast,
-              height: 2,
-              width: selected ? 20 : 0,
-              color: dc.accent,
+          ),
+
+          if (_searchOpen)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.screen,
+                  AppSpacing.md,
+                  AppSpacing.screen,
+                  0,
+                ),
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: dc.card,
+                    borderRadius: AppRadii.pillRadius,
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    autofocus: true,
+                    style: AppTypography.body(dc.ink),
+                    decoration: const InputDecoration(
+                      hintText: 'Search dates, notes, categories',
+                    ),
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+                ),
+              ),
             ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
+
+          // Text tabs (no underline, no chips)
+          SliverToBoxAdapter(
+            child: RefTextTabs(
+              labels: tabLabels,
+              selectedIndex: _selectedTabIndex,
+              onSelected: (i) => setState(() => _selectedTabIndex = i),
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
+
+          if (activeAll.isEmpty && eventsAsync.hasValue)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: AppSpacing.screenHorizontal,
+                child: _HomeEmptyState(
+                  onAdd: () => AddEditEventSheet.show(context),
+                  onPickPreset: (preset) =>
+                      AddEditEventSheet.show(context, initialPreset: preset),
+                ),
+              ),
+            )
+          else if (items.isEmpty && _query.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'No dates match "$_query".',
+                      style: AppTypography.titleRow(dc.ink),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    PressableScale(
+                      onTap: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                      child: Text(
+                        'Clear search',
+                        style: AppTypography.button(dc.ink),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else ...[
+            if (hero != null)
+              SliverPadding(
+                padding: AppSpacing.screenHorizontal,
+                sliver: SliverToBoxAdapter(
+                  child: EventCard(
+                    event: hero,
+                    settings: settings,
+                    isHero: true,
+                    onTap: () => _openDetail(hero!),
+                    onLongPress: () => _showActionSheet(hero!),
+                  ),
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
+            if (settings.isGridLayout)
+              SliverPadding(
+                padding: AppSpacing.screenHorizontal,
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: gridCols,
+                    mainAxisSpacing: AppSpacing.md,
+                    crossAxisSpacing: AppSpacing.md,
+                    childAspectRatio: 0.95,
+                  ),
+                  itemCount: rest.length,
+                  itemBuilder: (_, idx) {
+                    final e = rest[idx];
+                    return EventCard(
+                      event: e,
+                      settings: settings,
+                      isCompactGrid: true,
+                      onTap: () => _openDetail(e),
+                      onLongPress: () => _showActionSheet(e),
+                    );
+                  },
+                ),
+              )
+            else
+              SliverPadding(
+                padding: AppSpacing.screenHorizontal,
+                sliver: SliverList.separated(
+                  itemCount: rest.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.md),
+                  itemBuilder: (_, idx) {
+                    final e = rest[idx];
+                    return EventCard(
+                      event: e,
+                      settings: settings,
+                      isCompactGrid: false,
+                      onTap: () => _openDetail(e),
+                      onLongPress: () => _showActionSheet(e),
+                    );
+                  },
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxxl)),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onAddPreset});
-  final void Function(EventPreset) onAddPreset;
-
-  @override
-  Widget build(BuildContext context) {
-    final dc = context.dc;
-    final exam = kEventPresets.firstWhere((p) => p.id == 'exam');
-    final trip = kEventPresets.firstWhere((p) => p.id == 'trip');
-    final bike = kEventPresets.firstWhere((p) => p.id == 'bike_service');
-
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.screen,
-        vertical: AppSpacing.xxl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const DaySheetEmptyArt(),
-          const SizedBox(height: AppSpacing.xl),
-          Text(
-            'Nothing to count yet',
-            style: AppTypography.headlineLarge(dc.ink),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            "Add a date you're looking forward to, or one you want to remember.",
-            style: AppTypography.bodyLarge(dc.inkSecondary),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          const HairlineDivider(),
-          _QuickStartRow(
-            icon: LucideIcons.graduationCap,
-            label: 'Add an exam',
-            onTap: () => onAddPreset(exam),
-          ),
-          const HairlineDivider(),
-          _QuickStartRow(
-            icon: LucideIcons.plane,
-            label: 'Plan a trip',
-            onTap: () => onAddPreset(trip),
-          ),
-          const HairlineDivider(),
-          _QuickStartRow(
-            icon: LucideIcons.wrench,
-            label: 'Track days since',
-            onTap: () => onAddPreset(bike),
-          ),
-          const HairlineDivider(),
         ],
       ),
     );
   }
 }
 
-class _QuickStartRow extends StatelessWidget {
-  const _QuickStartRow({
+class _SheetAction extends StatelessWidget {
+  const _SheetAction({
     required this.icon,
     required this.label,
     required this.onTap,
+    this.destructive = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
-    return InkWell(
+    final color = destructive ? dc.destructive : dc.ink;
+    return PressableScale(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: dc.ink),
+            Icon(icon, size: 20, color: color),
             const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(label, style: AppTypography.titleMedium(dc.ink)),
-            ),
-            Icon(LucideIcons.arrowRight, size: 18, color: dc.inkSecondary),
+            Text(label, style: AppTypography.titleRow(color)),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HomeEmptyState extends StatelessWidget {
+  const _HomeEmptyState({
+    required this.onAdd,
+    required this.onPickPreset,
+  });
+
+  final VoidCallback onAdd;
+  final ValueChanged<EventPreset> onPickPreset;
+
+  @override
+  Widget build(BuildContext context) {
+    final dc = context.dc;
+    final presets = kEventPresets.take(4).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RefCard(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text('0', style: AppTypography.displayM(dc.ink)),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text('days', style: AppTypography.unitLarge(dc.textTertiary)),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Nothing to count yet',
+                style: AppTypography.titleCard(dc.ink),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                "Add a date you're looking forward to, or one you want to remember.",
+                style: AppTypography.body(dc.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              PrimaryPillButton(
+                label: 'Add your first date',
+                onPressed: onAdd,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var i = 0; i < presets.length; i++)
+              PressableScale(
+                haptic: true,
+                onTap: () => onPickPreset(presets[i]),
+                child: Column(
+                  children: [
+                    PastelAvatar(
+                      color: dc.avatarForIndex(i),
+                      child: AppIcon(presets[i].icon, size: 22, color: dc.ink),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      presets[i].label,
+                      style: AppTypography.caption(dc.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

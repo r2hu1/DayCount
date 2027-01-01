@@ -12,7 +12,7 @@ class AppSettings {
     this.defaultDisplayUnit = DisplayUnit.days,
     this.weekendPreset = WeekendPreset.satSun,
     this.feb29Rule = Feb29Rule.feb28,
-    this.isGridLayout = false,
+    this.isGridLayout = true,
     this.sortOrder = EventSortOrder.soonestFirst,
     this.onboardingCompleted = false,
     this.widgetBannerDismissed = false,

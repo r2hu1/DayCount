@@ -83,7 +83,7 @@ AppSettings _decodeSettings(Map<String, String> m) {
       WeekendPreset.satSun,
     ),
     feb29Rule: enumOr(Feb29Rule.values, m['feb29Rule'], Feb29Rule.feb28),
-    isGridLayout: m['isGridLayout'] == 'true',
+    isGridLayout: m['isGridLayout'] != 'false',
     sortOrder: enumOr(
       EventSortOrder.values,
       m['sortOrder'],
