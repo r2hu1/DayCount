@@ -45,6 +45,9 @@ flutter:
   uses-material-design: true
   generate: true
   fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist.ttf
     - family: Fraunces
       fonts:
         - asset: assets/fonts/Fraunces.ttf
