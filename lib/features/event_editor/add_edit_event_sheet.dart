@@ -16,6 +16,7 @@ import '../../core/design_system/tokens.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/local_date.dart';
 import '../../core/models/presets.dart';
+import 'icon_picker_sheet.dart';
 
 const _kUntilReminderOffsets = [
   (days: 0, label: 'On the day'),
@@ -85,7 +86,7 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
   PastBehavior _pastBehavior = PastBehavior.countUp;
   DisplayUnit _displayUnit = DisplayUnit.days;
   String _icon = 'calendar';
-  String _colorKey = 'blue';
+  String _colorKey = 'mint';
   String? _selectedPresetId;
   String? _categoryId;
   bool _isPinned = false;
@@ -359,9 +360,10 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                             child: Column(
                               children: [
                                 PastelAvatar(
-                                  color: dc.avatarForIndex(idx),
+                                  color: DayCountTokens.iconSwatches[
+                                      (idx + 1) % DayCountTokens.iconSwatches.length].color,
                                   selected: selected,
-                                  child: AppIcon(p.icon, size: 22, color: dc.ink),
+                                  child: AppIcon(p.icon, size: 22, color: DayCountTokens.heroInk),
                                 ),
                                 const SizedBox(height: AppSpacing.xs),
                                 Text(
@@ -378,6 +380,56 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
                   ],
+
+                  // 64dp icon circle + "Change" entry point (§7)
+                  Center(
+                    child: PressableScale(
+                      haptic: true,
+                      onTap: () async {
+                        final res = await IconPickerSheet.show(
+                          context,
+                          initialIconKey: _icon,
+                          initialColorKey: _colorKey,
+                        );
+                        if (res != null && mounted) {
+                          setState(() {
+                            _icon = res.iconKey;
+                            _colorKey = res.colorKey;
+                            _dirty = true;
+                          });
+                        }
+                      },
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 64,
+                            height: 64,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: DayCountTokens.iconBgForKey(_colorKey),
+                              shape: BoxShape.circle,
+                              border: _colorKey == 'white'
+                                  ? Border.all(color: dc.hairline)
+                                  : null,
+                            ),
+                            child: AppIcon(
+                              _icon,
+                              size: 28,
+                              color: DayCountTokens.iconFgForBg(
+                                DayCountTokens.iconBgForKey(_colorKey),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'Change',
+                            style: AppTypography.caption(dc.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
 
                   // Borderless centered title input
                   TextField(
