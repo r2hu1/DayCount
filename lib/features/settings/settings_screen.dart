@@ -263,8 +263,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         title: 'Refresh all widgets',
                         subtitle: settings.lastWidgetRefreshDate ?? 'Automatic at midnight',
                         onTap: () async {
+                          final messenger = ScaffoldMessenger.of(context);
                           await actions.syncSideEffects();
-                          if (mounted) showRefSnackbar(context, 'Widgets refreshed');
+                          if (!mounted) return;
+                          messenger.showSnackBar(
+                            const SnackBar(content: Text('Widgets refreshed')),
+                          );
                         },
                       ),
                       const RefHairline(),

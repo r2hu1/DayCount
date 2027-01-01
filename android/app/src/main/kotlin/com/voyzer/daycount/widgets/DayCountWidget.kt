@@ -60,24 +60,24 @@ class DayCountWidget : GlanceAppWidget() {
         val events = snapshot.events
         val isDark = snapshot.themeMode == "dark"
 
-        // Tear-off Paper (light) & Ink (dark) tokens
-        val bg = ColorProvider(Color(if (isDark) 0xFF161513 else 0xFFF6F2EA))
-        val ink = ColorProvider(Color(if (isDark) 0xFFF1ECE2 else 0xFF1B1916))
-        val inkSecondary = ColorProvider(Color(if (isDark) 0xFFB3AB9E else 0xFF5C564C))
-        val hairline = ColorProvider(Color(if (isDark) 0xFF34302A else 0xFFDDD6C8))
-        val untilTone = ColorProvider(Color(if (isDark) 0xFF9DB6DE else 0xFF2B4C7E))
-        val sinceTone = ColorProvider(Color(if (isDark) 0xFF8DBFAE else 0xFF2F5D50))
-        val accent = ColorProvider(Color(if (isDark) 0xFFF0704F else 0xFFC8412B))
+        // Reference UI tokens
+        val cardBg = ColorProvider(Color(if (isDark) 0xFF1A1A1D else 0xFFFFFFFF))
+        val blackBg = ColorProvider(Color(if (isDark) 0xFFF5F4F7 else 0xFF141316))
+        val onBlack = ColorProvider(Color(if (isDark) 0xFF0E0E10 else 0xFFFFFFFF))
+        val ink = ColorProvider(Color(if (isDark) 0xFFF5F4F7 else 0xFF0A0A0B))
+        val textSecondary = ColorProvider(Color(if (isDark) 0xFFA1A1A6 else 0xFF7A7A7C))
+        val textTertiary = ColorProvider(Color(if (isDark) 0xFF6E6E73 else 0xFFAEB0B4))
+        val hairline = ColorProvider(Color(if (isDark) 0xFF26262A else 0xFFECEBEF))
 
         if (events.isEmpty()) {
             val openApp = Intent(context, MainActivity::class.java)
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(bg)
+                    .background(cardBg)
                     .cornerRadius(28.dp)
                     .clickable(actionStartActivity(openApp))
-                    .padding(16.dp),
+                    .padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -87,43 +87,41 @@ class DayCountWidget : GlanceAppWidget() {
                 )
                 Spacer(modifier = GlanceModifier.height(4.dp))
                 Text(
-                    text = "Tap to add a date",
-                    style = TextStyle(color = inkSecondary, fontSize = 12.sp),
+                    text = "Add a date",
+                    style = TextStyle(color = textSecondary, fontSize = 12.sp),
                 )
             }
             return
         }
 
         val hero = events.firstOrNull { it.isPinned } ?: events.first()
-        val heroTone = when {
-            hero.signedDaysDelta == 0 && hero.effectiveMode == "until" -> accent
-            hero.effectiveMode == "since" -> sinceTone
-            else -> untilTone
-        }
+        val isToday = hero.signedDaysDelta == 0
+        val unitText = if (hero.effectiveMode == "until") "days" else "days since"
         val openHero = openEventIntent(context, hero.id)
 
         when {
             size.width >= 250.dp && size.height >= 250.dp -> {
-                // Large (4x4) Tear-off ledger list
                 val list = events.take(6)
                 Column(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(bg)
+                        .background(cardBg)
                         .cornerRadius(28.dp)
-                        .padding(18.dp),
+                        .padding(20.dp),
                 ) {
                     Text(
-                        text = "DAYCOUNT",
+                        text = "DayCount",
                         style = TextStyle(
-                            color = inkSecondary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
+                            color = textSecondary,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
                         ),
                     )
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-                    Spacer(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(hairline))
-                    list.forEach { ev ->
+                    Spacer(modifier = GlanceModifier.height(10.dp))
+                    list.forEachIndexed { idx, ev ->
+                        if (idx > 0) {
+                            Spacer(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(hairline))
+                        }
                         Row(
                             modifier = GlanceModifier
                                 .fillMaxWidth()
@@ -138,7 +136,7 @@ class DayCountWidget : GlanceAppWidget() {
                                 style = TextStyle(
                                     color = ink,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 14.sp,
+                                    fontSize = 15.sp,
                                 ),
                             )
                             Spacer(modifier = GlanceModifier.width(8.dp))
@@ -151,17 +149,20 @@ class DayCountWidget : GlanceAppWidget() {
                                 ),
                             )
                         }
-                        Spacer(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(hairline))
                     }
                 }
             }
 
             size.width >= 250.dp -> {
-                // Wide (4x2) Tear-off hero
+                val tileBg = if (isToday) blackBg else cardBg
+                val tileInk = if (isToday) onBlack else ink
+                val tileSub = if (isToday) onBlack else textSecondary
+                val tileUnit = if (isToday) onBlack else textTertiary
+
                 Row(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(bg)
+                        .background(tileBg)
                         .cornerRadius(28.dp)
                         .clickable(actionStartActivity(openHero))
                         .padding(20.dp),
@@ -172,48 +173,51 @@ class DayCountWidget : GlanceAppWidget() {
                             text = hero.title,
                             maxLines = 2,
                             style = TextStyle(
-                                color = ink,
-                                fontWeight = FontWeight.Bold,
+                                color = tileInk,
+                                fontWeight = FontWeight.Medium,
                                 fontSize = 17.sp,
                             ),
                         )
                         Spacer(modifier = GlanceModifier.height(4.dp))
                         Text(
                             text = hero.targetDateIso,
-                            style = TextStyle(
-                                color = inkSecondary,
-                                fontSize = 12.sp,
-                            ),
+                            style = TextStyle(color = tileSub, fontSize = 12.sp),
                         )
                     }
                     Spacer(modifier = GlanceModifier.width(12.dp))
-                    Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = if (hero.signedDaysDelta == 0) "Today" else hero.primaryText,
+                            text = if (isToday) "Today" else hero.primaryText,
                             style = TextStyle(
-                                color = ink,
+                                color = tileInk,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = if (hero.signedDaysDelta == 0) 28.sp else 40.sp,
+                                fontSize = if (isToday) 26.sp else 40.sp,
                             ),
                         )
-                        Text(
-                            text = hero.unitLabel,
-                            style = TextStyle(
-                                color = heroTone,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
-                            ),
-                        )
+                        if (!isToday) {
+                            Spacer(modifier = GlanceModifier.width(4.dp))
+                            Text(
+                                text = unitText,
+                                style = TextStyle(
+                                    color = tileUnit,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp,
+                                ),
+                            )
+                        }
                     }
                 }
             }
 
             size.width >= 110.dp && size.height >= 110.dp -> {
-                // Small (2x2)
+                val tileBg = if (isToday) blackBg else cardBg
+                val tileInk = if (isToday) onBlack else ink
+                val tileUnit = if (isToday) onBlack else textTertiary
+
                 Column(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(bg)
+                        .background(tileBg)
                         .cornerRadius(24.dp)
                         .clickable(actionStartActivity(openHero))
                         .padding(16.dp),
@@ -223,37 +227,41 @@ class DayCountWidget : GlanceAppWidget() {
                         text = hero.title,
                         maxLines = 2,
                         style = TextStyle(
-                            color = ink,
+                            color = tileInk,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                         ),
                     )
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-                    Text(
-                        text = if (hero.signedDaysDelta == 0) "Today" else hero.primaryText,
-                        style = TextStyle(
-                            color = ink,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = if (hero.signedDaysDelta == 0) 26.sp else 36.sp,
-                        ),
-                    )
-                    Text(
-                        text = hero.unitLabel,
-                        style = TextStyle(
-                            color = heroTone,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                        ),
-                    )
+                    Spacer(modifier = GlanceModifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = if (isToday) "Today" else hero.primaryText,
+                            style = TextStyle(
+                                color = tileInk,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = if (isToday) 24.sp else 36.sp,
+                            ),
+                        )
+                        if (!isToday) {
+                            Spacer(modifier = GlanceModifier.width(4.dp))
+                            Text(
+                                text = if (hero.effectiveMode == "until") "d" else "s",
+                                style = TextStyle(
+                                    color = tileUnit,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp,
+                                ),
+                            )
+                        }
+                    }
                 }
             }
 
             else -> {
-                // Tiny (1x1)
                 Column(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(bg)
+                        .background(if (isToday) blackBg else cardBg)
                         .cornerRadius(20.dp)
                         .clickable(actionStartActivity(openHero))
                         .padding(8.dp),
@@ -261,19 +269,18 @@ class DayCountWidget : GlanceAppWidget() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = if (hero.signedDaysDelta == 0) "0" else hero.primaryText,
+                        text = if (isToday) "0" else hero.primaryText,
                         style = TextStyle(
-                            color = ink,
+                            color = if (isToday) onBlack else ink,
                             fontWeight = FontWeight.Bold,
                             fontSize = 26.sp,
                         ),
                     )
                     Text(
-                        text = hero.unitLabel.split(" ").firstOrNull() ?: "DAYS",
+                        text = if (hero.effectiveMode == "until") "d" else "since",
                         style = TextStyle(
-                            color = heroTone,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 8.sp,
+                            color = if (isToday) onBlack else textTertiary,
+                            fontSize = 10.sp,
                         ),
                     )
                 }
