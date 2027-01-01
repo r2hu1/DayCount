@@ -210,8 +210,9 @@ class EventCard extends StatelessWidget {
     if (isHero) {
       final heroInk = customApp?.primaryInk ?? DayCountTokens.heroInk;
       final heroSub = customApp?.secondaryInk ?? DayCountTokens.heroSecondary;
-      final heroCircleBg = customApp?.iconCircleBg ?? chipBg;
-      final heroCircleFg = customApp?.iconCircleFg ?? chipFg;
+      final heroCircleBg =
+          customApp?.iconCircleBg ?? Colors.white.withValues(alpha: 0.85);
+      final heroCircleFg = customApp?.iconCircleFg ?? DayCountTokens.heroInk;
 
       final heroProgressText = isSince
           ? 'Next: ${_nextMilestoneDays(result.absDays)} days'

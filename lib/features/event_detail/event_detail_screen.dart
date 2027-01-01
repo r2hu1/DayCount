@@ -378,15 +378,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
         final heroSub = hasCustomGrad
             ? customApp.secondaryInk
             : DayCountTokens.heroSecondary;
-        final chipRawBg = DayCountTokens.iconBgForKey(event.colorKey);
         final chipBg = hasCustomGrad
             ? customApp.iconCircleBg
-            : (chipRawBg.toARGB32() == 0xFFFFFFFF
-                ? Colors.white.withValues(alpha: 0.9)
-                : chipRawBg);
+            : Colors.white.withValues(alpha: 0.85);
         final chipFg = hasCustomGrad
             ? customApp.iconCircleFg
-            : DayCountTokens.iconFgForBg(chipRawBg);
+            : DayCountTokens.heroInk;
 
         final isDayZeroSince =
             isSince && result.absDays == 0 && unit == DisplayUnit.days;
