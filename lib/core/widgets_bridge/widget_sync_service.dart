@@ -6,6 +6,7 @@ import 'package:home_widget/home_widget.dart';
 
 import '../database/app_database.dart';
 import '../date_math/date_math_engine.dart';
+import '../design_system/card_appearance.dart';
 import '../models/app_settings.dart';
 import '../models/local_date.dart';
 
@@ -47,6 +48,7 @@ class WidgetSyncService {
   static Future<void> syncSnapshot({
     required List<DayEvent> events,
     required AppSettings settings,
+    Map<String, CardAppearance> appearances = const {},
     DateTime? nowOverride,
   }) async {
     try {
@@ -75,6 +77,8 @@ class WidgetSyncService {
           targetMinutes: e.targetMinutes,
         );
         final formatted = DateMathEngine.formatCount(result, e.displayUnit);
+        final app = appearances[e.id];
+        final hasCustomGrad = app != null && !app.isNone && app.resolvedColors.length >= 2;
 
         return {
           'id': e.id,
@@ -97,6 +101,12 @@ class WidgetSyncService {
           'repeatFrequency': e.repeatFrequency.name,
           'usualGapDays': e.usualGapDays,
           'feb29Rule': settings.feb29Rule.name,
+          if (hasCustomGrad) ...{
+            'gradientColors':
+                app.resolvedColors.map((c) => c.toARGB32()).toList(),
+            'gradientAngle': app.resolvedAngleDeg,
+            'gradientIsDark': app.isDarkGradient,
+          },
         };
       }).toList();
 

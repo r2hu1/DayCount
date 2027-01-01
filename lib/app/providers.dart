@@ -4,6 +4,7 @@ import 'package:in_app_review/in_app_review.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/database/app_database.dart';
+import '../core/design_system/card_appearance.dart';
 import '../core/models/app_settings.dart';
 import '../core/models/enums.dart';
 import '../core/models/local_date.dart';
@@ -109,8 +110,21 @@ class DayCountActions {
 
   Future<void> syncSideEffects() async {
     final events = await _db.getAllNonDeletedEvents();
-    final settings = _decodeSettings(await _db.getAllSettings());
-    await WidgetSyncService.syncSnapshot(events: events, settings: settings);
+    final raw = await _db.getAllSettings();
+    final settings = _decodeSettings(raw);
+    final appearances = <String, CardAppearance>{};
+    raw.forEach((key, value) {
+      if (key.startsWith('card_appearance_')) {
+        final eventId = key.substring('card_appearance_'.length);
+        final app = CardAppearance.fromJsonString(value);
+        if (!app.isNone) appearances[eventId] = app;
+      }
+    });
+    await WidgetSyncService.syncSnapshot(
+      events: events,
+      settings: settings,
+      appearances: appearances,
+    );
     await ref.read(reminderSchedulerProvider).rescheduleAll(
           events,
           feb29Rule: settings.feb29Rule,
@@ -122,7 +136,8 @@ class DayCountActions {
     if (key == 'themeMode' ||
         key == 'useDynamicColor' ||
         key == 'feb29Rule' ||
-        key == 'weekendPreset') {
+        key == 'weekendPreset' ||
+        key.startsWith('card_appearance_')) {
       await syncSideEffects();
     }
   }

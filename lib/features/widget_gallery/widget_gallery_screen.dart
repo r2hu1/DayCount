@@ -283,6 +283,7 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                               events: ref.read(allEventsProvider).value ??
                                   const [],
                               settings: settings,
+                              appearances: appearances,
                             );
                             final ok = await WidgetSyncService.requestPinWidget(
                               eventId: isList ? null : selectedEvent?.id,

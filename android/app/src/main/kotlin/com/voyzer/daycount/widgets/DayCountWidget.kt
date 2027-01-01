@@ -2,7 +2,14 @@ package com.voyzer.daycount.widgets
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import android.net.Uri
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -166,25 +173,37 @@ open class DayCountWidget(
             return
         }
 
-        val isPastel = effectiveStyle == "pastel"
-        val isBold = effectiveStyle == "bold" || (!isPastel && isToday)
+        val customGrad = hero.gradientColors
+        val hasCustomGrad = customGrad != null && customGrad.size >= 2
+        val isPastel = effectiveStyle == "pastel" && !hasCustomGrad
+        val isBold = !hasCustomGrad && (effectiveStyle == "bold" || (!isPastel && isToday))
 
-        val bgModifier = if (isPastel) {
-            GlanceModifier.background(ImageProvider(R.drawable.widget_pastel_bg))
-        } else {
-            GlanceModifier.background(if (isBold) blackBg else cardBg)
+        val bgModifier = when {
+            hasCustomGrad -> {
+                val bmp = renderGradientBitmap(
+                    colors = customGrad!!,
+                    angleDeg = hero.gradientAngle,
+                )
+                GlanceModifier.background(ImageProvider(bmp))
+            }
+            isPastel -> GlanceModifier.background(ImageProvider(R.drawable.widget_pastel_bg))
+            else -> GlanceModifier.background(if (isBold) blackBg else cardBg)
         }
+        val customDark = hasCustomGrad && hero.gradientIsDark
         val primaryInk = when {
+            hasCustomGrad -> if (customDark) ColorProvider(Color(0xFFFFFFFF)) else pastelInk
             isPastel -> pastelInk
             isBold -> onBlack
             else -> ink
         }
         val subInk = when {
+            hasCustomGrad -> if (customDark) ColorProvider(Color(0xB8FFFFFF)) else pastelSecondary
             isPastel -> pastelSecondary
             isBold -> onBlackMuted
             else -> textSecondary
         }
         val unitInk = when {
+            hasCustomGrad -> if (customDark) ColorProvider(Color(0xB8FFFFFF)) else pastelTertiary
             isPastel -> pastelTertiary
             isBold -> onBlackMuted
             else -> textTertiary
@@ -451,6 +470,34 @@ open class DayCountWidget(
                 }
             }
         }
+    }
+
+    private fun renderGradientBitmap(
+        colors: IntArray,
+        angleDeg: Float,
+        width: Int = 360,
+        height: Int = 360,
+    ): Bitmap {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val rad = Math.toRadians(angleDeg.toDouble())
+        val dx = cos(rad).toFloat()
+        val dy = sin(rad).toFloat()
+        val cx = width / 2f
+        val cy = height / 2f
+        val halfSpan = (width + height) / 4f
+        val shader = LinearGradient(
+            cx - dx * halfSpan,
+            cy - dy * halfSpan,
+            cx + dx * halfSpan,
+            cy + dy * halfSpan,
+            colors,
+            null,
+            Shader.TileMode.CLAMP,
+        )
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        return bitmap
     }
 
     private fun openEventIntent(context: Context, eventId: String): Intent {
