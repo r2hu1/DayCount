@@ -233,62 +233,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // Header: empty left, + (add) then settings right (44dp targets, 4dp gap, 20dp right padding).
+          // Title + action icons on one clean row (aligned, no empty space above title).
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.screen,
-                MediaQuery.paddingOf(context).top + AppSpacing.sm,
-                AppSpacing.screen,
+                MediaQuery.paddingOf(context).top + AppSpacing.lg,
+                AppSpacing.screen - 11,
                 0,
               ),
-              child: SizedBox(
-                height: 56,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    CircleIconButton(
-                      icon: LucideIcons.plus,
-                      tooltip: 'New date',
-                      size: 44,
-                      iconSize: 22,
-                      onTap: () => AddEditEventSheet.show(context),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    CircleIconButton(
-                      icon: LucideIcons.settings,
-                      tooltip: 'Settings',
-                      size: 44,
-                      iconSize: 22,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const SettingsScreen(),
-                        ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onLongPress: _showViewSheet,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'DayCount',
+                            style: AppTypography.titleScreen(dc.ink),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            '$upcomingCount upcoming · $sinceCount since',
+                            style: AppTypography.subtitle(dc.textSecondary),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Title block: 20dp side margins, 34sp w600 -0.8, subtitle 14sp w400 4dp below, 20dp gap to filters.
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-              child: GestureDetector(
-                onLongPress: _showViewSheet,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('DayCount', style: AppTypography.titleScreen(dc.ink)),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      '$upcomingCount upcoming · $sinceCount since',
-                      style: AppTypography.subtitle(dc.textSecondary),
-                    ),
-                  ],
-                ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleIconButton(
+                        icon: LucideIcons.plus,
+                        tooltip: 'New date',
+                        size: 44,
+                        iconSize: 22,
+                        onTap: () => AddEditEventSheet.show(context),
+                      ),
+                      CircleIconButton(
+                        icon: LucideIcons.settings,
+                        tooltip: 'Settings',
+                        size: 44,
+                        iconSize: 22,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const SettingsScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
