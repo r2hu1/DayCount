@@ -525,7 +525,6 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
 
   Widget _insetDivider(DayCountTokens dc) => Container(
         height: 1,
-        margin: const EdgeInsetsDirectional.only(start: 50),
         color: dc.hairline,
       );
 
