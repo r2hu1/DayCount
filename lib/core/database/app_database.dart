@@ -9,14 +9,14 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [EventCategories, DayEvents, ResetLogs, CheckIns, Settings])
+@DriftDatabase(tables: [EventCategories, DayEvents, ResetLogs, Settings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -25,8 +25,8 @@ class AppDatabase extends _$AppDatabase {
           await _seedDefaultCategories();
         },
         onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(checkIns);
+          if (from < 3) {
+            await customStatement('DROP TABLE IF EXISTS check_ins');
           }
         },
         beforeOpen: (details) async {
@@ -169,37 +169,6 @@ class AppDatabase extends _$AppDatabase {
         );
       }
     });
-  }
-
-  // ---- Check-ins ----
-
-  Stream<List<CheckIn>> watchCheckInsForEvent(String eventId) {
-    return (select(checkIns)
-          ..where((t) => t.eventId.equals(eventId))
-          ..orderBy([(t) => OrderingTerm.desc(t.date)]))
-        .watch();
-  }
-
-  Future<void> upsertCheckIn({
-    required String eventId,
-    required String dateIso,
-    required int createdAtMs,
-    bool backfilled = false,
-  }) {
-    return into(checkIns).insertOnConflictUpdate(
-      CheckInsCompanion.insert(
-        eventId: eventId,
-        date: dateIso,
-        createdAt: createdAtMs,
-        backfilled: Value(backfilled),
-      ),
-    );
-  }
-
-  Future<void> deleteCheckIn(String eventId, String dateIso) {
-    return (delete(checkIns)
-          ..where((t) => t.eventId.equals(eventId) & t.date.equals(dateIso)))
-        .go();
   }
 
   // ---- Reset Logs ----
