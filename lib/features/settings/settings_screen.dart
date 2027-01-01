@@ -129,7 +129,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _openDonateLink() async {
     try {
       await _systemChannel.invokeMethod('openExternalUrl', {
-        'url': 'https://github.com/sponsors/r2hu1',
+        'url': 'https://buymeacoffee.com/r2hu1',
       });
     } catch (_) {
       if (mounted) {
@@ -369,7 +369,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: LucideIcons.heart,
                         title: 'Donate Developer',
                         subtitle:
-                            'I built and maintain DayCount on my own. Support development on GitHub Sponsors.',
+                            'I built and maintain DayCount on my own. Support development on Buy Me a Coffee.',
                         onTap: _openDonateLink,
                       ),
                       const RefHairline(),
