@@ -54,8 +54,8 @@ open class DayCountWidget(
 
     companion object {
         private val SMALL = DpSize(110.dp, 110.dp)
-        private val WIDE = DpSize(240.dp, 110.dp)
-        private val LIST = DpSize(240.dp, 220.dp)
+        private val WIDE = DpSize(220.dp, 96.dp)
+        private val LIST = DpSize(220.dp, 200.dp)
 
         // Reference palette constants
         private const val HEX_CANVAS_LIGHT = 0xFFF5F4F7.toInt()
@@ -470,6 +470,22 @@ open class DayCountWidget(
                         fontSize = 11.sp,
                     ),
                 )
+                if (display.isUntil && hero.signedDaysDelta > 0) {
+                    Spacer(modifier = GlanceModifier.height(6.dp))
+                    val smallProg = (hero.progress ?: (1f - (hero.absDays.toFloat() / 365f))).coerceIn(0f, 1f)
+                    val progBmp = WidgetBitmapRenderer.renderProgressBar(
+                        context = context,
+                        progress = smallProg,
+                        fillColor = if (isBold) HEX_INK_LIGHT else accentInt,
+                        trackColor = if (isBold) 0x26141316 else divInt,
+                    )
+                    Image(
+                        provider = ImageProvider(progBmp),
+                        contentDescription = "Progress",
+                        modifier = GlanceModifier.fillMaxWidth().height(4.dp),
+                        contentScale = ContentScale.FillBounds,
+                    )
+                }
             }
         }
     }

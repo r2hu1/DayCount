@@ -1434,6 +1434,31 @@ class _WidgetReplica extends StatelessWidget {
               color: sec,
             ),
           ),
+          if (display.isUntil && display.progress != null) ...[
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: SizedBox(
+                height: 4,
+                width: double.infinity,
+                child: Stack(
+                  children: [
+                    Container(
+                      color: isBold ? const Color(0x26141316) : divColor,
+                    ),
+                    FractionallySizedBox(
+                      widthFactor: display.progress!.clamp(0.0, 1.0),
+                      child: Container(
+                        color: isBold
+                            ? const Color(0xFF141316)
+                            : accentColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
