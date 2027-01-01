@@ -289,16 +289,49 @@ open class DayCountWidget(
         val accentInt = resolveAccentColor(config.accent, display.isUntil, hero.colorKey)
         val openHero = openEventIntent(context, hero.id)
 
-        val isBold = config.style == "bold"
-        val isPastel = config.style == "pastel"
+        val hasInherited = config.accent == "auto" && hero.gradientColors != null && hero.gradientColors.size >= 2
+        val isBold = !hasInherited && config.style == "bold"
+        val isPastel = !hasInherited && config.style == "pastel"
 
-        val primaryTextInt = if (isBold) HEX_INK_LIGHT else inkInt
-        val secondaryTextInt = if (isBold) 0xFF4A4F52.toInt() else secInt
-        val unitTextInt = if (isBold) 0xFF4A4F52.toInt() else fadedInt
-        val chipBgInt = if (isBold) 0xBFFFFFFF.toInt() else accentInt
-        val chipFgInt = HEX_INK_LIGHT
+        val primaryTextInt = if (hasInherited) {
+            if (hero.gradientIsDark) 0xFFFFFFFF.toInt() else HEX_INK_LIGHT
+        } else if (isBold) {
+            HEX_INK_LIGHT
+        } else {
+            inkInt
+        }
+        val secondaryTextInt = if (hasInherited) {
+            if (hero.gradientIsDark) 0xB8FFFFFF.toInt() else 0xFF4A4F52.toInt()
+        } else if (isBold) {
+            0xFF4A4F52.toInt()
+        } else {
+            secInt
+        }
+        val unitTextInt = if (hasInherited) {
+            if (hero.gradientIsDark) 0xB8FFFFFF.toInt() else 0xFF4A4F52.toInt()
+        } else if (isBold) {
+            0xFF4A4F52.toInt()
+        } else {
+            fadedInt
+        }
+        val chipBgInt = if (hasInherited) {
+            if (hero.gradientIsDark) 0x2EFFFFFF else 0xCCFFFFFF.toInt()
+        } else if (isBold) {
+            0xBFFFFFFF.toInt()
+        } else {
+            accentInt
+        }
+        val chipFgInt = if (hasInherited && hero.gradientIsDark) 0xFFFFFFFF.toInt() else HEX_INK_LIGHT
 
         val bgModifier = when {
+            hasInherited -> GlanceModifier.background(
+                ImageProvider(
+                    WidgetBitmapRenderer.renderLinearGradientBackground(
+                        colors = hero.gradientColors!!,
+                        angleDeg = hero.gradientAngle,
+                    ),
+                ),
+            )
             isBold -> GlanceModifier.background(ColorProvider(Color(accentInt)))
             isPastel -> GlanceModifier.background(
                 ImageProvider(

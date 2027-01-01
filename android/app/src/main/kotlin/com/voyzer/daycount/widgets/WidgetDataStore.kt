@@ -21,6 +21,9 @@ data class WidgetEventItem(
     val primaryText: String,
     val unitLabel: String,
     val isPinned: Boolean,
+    val gradientColors: IntArray? = null,
+    val gradientAngle: Float = 135f,
+    val gradientIsDark: Boolean = false,
 )
 
 data class WidgetSnapshot(
@@ -180,6 +183,15 @@ object WidgetDataStore {
                         null
                     }
 
+                    val gradArray = obj.optJSONArray("gradientColors")
+                    val gradColors = if (gradArray != null && gradArray.length() >= 2) {
+                        IntArray(gradArray.length()) { idx -> gradArray.getInt(idx) }
+                    } else {
+                        null
+                    }
+                    val gradAngle = obj.optDouble("gradientAngle", 135.0).toFloat()
+                    val gradIsDark = obj.optBoolean("gradientIsDark", false)
+
                     items.add(
                         WidgetEventItem(
                             id = obj.optString("id"),
@@ -197,6 +209,9 @@ object WidgetDataStore {
                             primaryText = primary,
                             unitLabel = unit,
                             isPinned = obj.optBoolean("isPinned", false),
+                            gradientColors = gradColors,
+                            gradientAngle = gradAngle,
+                            gradientIsDark = gradIsDark,
                         ),
                     )
                 }

@@ -296,6 +296,40 @@ object WidgetBitmapRenderer {
         return bitmap
     }
 
+    /** Renders a linear gradient matching the event card's custom Appearance. */
+    fun renderLinearGradientBackground(
+        colors: IntArray,
+        angleDeg: Float,
+    ): Bitmap {
+        val key = "lingrad|${colors.joinToString(",")}|$angleDeg"
+        cache.get(key)?.let { return it }
+
+        val w = 360
+        val h = 360
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val rad = Math.toRadians(angleDeg.toDouble())
+        val dx = kotlin.math.cos(rad).toFloat()
+        val dy = kotlin.math.sin(rad).toFloat()
+        val cx = w / 2f
+        val cy = h / 2f
+        val halfSpan = (w + h) / 4f
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(
+                cx - dx * halfSpan,
+                cy - dy * halfSpan,
+                cx + dx * halfSpan,
+                cy + dy * halfSpan,
+                colors,
+                null,
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        cache.put(key, bmp)
+        return bmp
+    }
+
     /** Clean 4dp pill progress bar for Wide Until widgets. */
     fun renderProgressBar(
         context: Context,

@@ -100,6 +100,8 @@ class WidgetSyncService {
           targetMinutes: e.targetMinutes,
         );
         final formatted = DateMathEngine.formatCount(result, e.displayUnit);
+        final app = appearances[e.id];
+        final hasGrad = app != null && !app.isNone && app.resolvedColors.length >= 2;
 
         return {
           'id': e.id,
@@ -123,6 +125,12 @@ class WidgetSyncService {
           'repeatFrequency': e.repeatFrequency.name,
           'usualGapDays': e.usualGapDays,
           'feb29Rule': settings.feb29Rule.name,
+          if (hasGrad) ...{
+            'gradientColors':
+                app.resolvedColors.map((c) => c.toARGB32()).toList(),
+            'gradientAngle': app.resolvedAngleDeg,
+            'gradientIsDark': app.isDarkGradient,
+          },
         };
       }).toList();
 
