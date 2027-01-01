@@ -284,7 +284,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                       ),
-                      const _IndentedHairline(),
+                      const RefHairline(),
                       _NavRow(
                         icon: LucideIcons.refreshCw,
                         title: 'Refresh all widgets',
@@ -298,7 +298,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           );
                         },
                       ),
-                      const _IndentedHairline(),
+                      const RefHairline(),
                       _NavRow(
                         icon: LucideIcons.battery,
                         title: 'Battery settings',
@@ -323,21 +323,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         subtitle: 'Save all your dates to a file you choose.',
                         onTap: _exportJson,
                       ),
-                      const _IndentedHairline(),
+                      const RefHairline(),
                       _NavRow(
                         icon: LucideIcons.fileSpreadsheet,
                         title: 'Export spreadsheet (CSV)',
                         subtitle: 'UTF-8 spreadsheet of your dates.',
                         onTap: _exportCsv,
                       ),
-                      const _IndentedHairline(),
+                      const RefHairline(),
                       _NavRow(
                         icon: LucideIcons.upload,
                         title: 'Import backup',
                         subtitle: 'Restore from a JSON backup file.',
                         onTap: _importJson,
                       ),
-                      const _IndentedHairline(),
+                      const RefHairline(),
                       _NavRow(
                         icon: LucideIcons.archive,
                         title: 'Archived',
@@ -348,7 +348,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                       ),
-                      const _IndentedHairline(),
+                      const RefHairline(),
                       _NavRow(
                         icon: LucideIcons.trash2,
                         title: 'Recently deleted',
@@ -439,19 +439,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _IndentedHairline extends StatelessWidget {
-  const _IndentedHairline();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 1,
-      margin: const EdgeInsetsDirectional.only(start: 36),
-      color: context.dc.hairline,
     );
   }
 }
