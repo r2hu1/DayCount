@@ -147,6 +147,11 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
       WidgetAccent.mint => DayCountTokens.heroMint,
       WidgetAccent.lavender => DayCountTokens.heroLavender,
       WidgetAccent.yellow => DayCountTokens.heroYellow,
+      WidgetAccent.peach => const Color(0xFFFFD8C8),
+      WidgetAccent.rose => const Color(0xFFF6D5D0),
+      WidgetAccent.lilac => const Color(0xFFE3D7F7),
+      WidgetAccent.sage => const Color(0xFFD9ECD2),
+      WidgetAccent.sky => const Color(0xFFCFE6F0),
       WidgetAccent.mono => const Color(0xFFEEEDF1),
       WidgetAccent.auto => switch (colorKey.toLowerCase()) {
           'mint' || 'emerald' || 'teal' => DayCountTokens.heroMint,
@@ -713,7 +718,8 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                   const SizedBox(height: 24),
                   _SectionLabel('Accent'),
                   const SizedBox(height: 10),
-                  Padding(
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.screen,
                     ),

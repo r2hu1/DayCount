@@ -34,6 +34,11 @@ enum WidgetAccent {
   mint('Mint'),
   lavender('Lavender'),
   yellow('Yellow'),
+  peach('Peach'),
+  rose('Rose'),
+  lilac('Lilac'),
+  sage('Sage'),
+  sky('Sky'),
   mono('Mono');
 
   const WidgetAccent(this.label);

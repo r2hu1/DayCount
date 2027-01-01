@@ -73,9 +73,11 @@ open class DayCountWidget(
         private const val HEX_MINT = 0xFFC3E9DE.toInt()
         private const val HEX_LAVENDER = 0xFFD3DFF9.toInt()
         private const val HEX_YELLOW = 0xFFF2EDBC.toInt()
+        private const val HEX_PEACH = 0xFFFFD8C8.toInt()
         private const val HEX_BLUSH = 0xFFF6D5D0.toInt()
         private const val HEX_LILAC = 0xFFE3D7F7.toInt()
         private const val HEX_SAGE = 0xFFD9ECD2.toInt()
+        private const val HEX_SKY = 0xFFCFE6F0.toInt()
 
         fun widgetForStyle(style: String): GlanceAppWidget = when (style) {
             "pastel" -> DayCountPastelWidget()
@@ -199,6 +201,11 @@ open class DayCountWidget(
             "mint" -> HEX_MINT
             "lavender" -> HEX_LAVENDER
             "yellow" -> HEX_YELLOW
+            "peach" -> HEX_PEACH
+            "rose" -> HEX_BLUSH
+            "lilac" -> HEX_LILAC
+            "sage" -> HEX_SAGE
+            "sky" -> HEX_SKY
             "mono" -> HEX_DIV_LIGHT
             else -> when (colorKey.lowercase()) {
                 "mint", "emerald", "teal" -> HEX_MINT
