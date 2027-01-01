@@ -67,7 +67,7 @@ AppSettings _decodeSettings(Map<String, String> m) {
   }
 
   return AppSettings(
-    themeMode: enumOr(AppThemeMode.values, m['themeMode'], AppThemeMode.system),
+    themeMode: enumOr(AppThemeMode.values, m['themeMode'], AppThemeMode.light),
     useTrueBlack: m['useTrueBlack'] == 'true',
     useDynamicColor: m['useDynamicColor'] == 'true',
     appAccentKey: m['appAccentKey'] ?? 'ink',

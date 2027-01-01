@@ -4,7 +4,7 @@ import 'enums.dart';
 @immutable
 class AppSettings {
   const AppSettings({
-    this.themeMode = AppThemeMode.system,
+    this.themeMode = AppThemeMode.light,
     this.useTrueBlack = false,
     this.useDynamicColor = false,
     this.appAccentKey = 'ink',

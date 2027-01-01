@@ -140,7 +140,7 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         formatted.unitLabel.toLowerCase(),
-                        style: AppTypography.unitLarge(dc.heroUnitText),
+                        style: AppTypography.unitHero(DayCountTokens.heroSecondary),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Text(
@@ -148,17 +148,17 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.titleCard(dc.ink),
+                        style: AppTypography.titleHero(DayCountTokens.heroInk),
                       ),
                       Text(
                         dateText,
-                        style: AppTypography.caption(dc.heroUnitText),
+                        style: AppTypography.caption(DayCountTokens.heroSecondary),
                       ),
                       const Spacer(),
                       if (_showWatermark)
                         Text(
                           'DayCount',
-                          style: AppTypography.caption(dc.heroUnitText),
+                          style: AppTypography.caption(DayCountTokens.heroSecondary),
                         ),
                     ],
                   ),

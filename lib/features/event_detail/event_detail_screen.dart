@@ -161,7 +161,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Text(event.title, style: AppTypography.titleCard(dc.ink)),
+              Text(event.title, style: AppTypography.titleHero(dc.ink)),
               const SizedBox(height: AppSpacing.md),
               const RefHairline(),
               _OverflowItem(
@@ -410,7 +410,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             const SizedBox(width: AppSpacing.sm),
                             Text(
                               result.absDays == 1 ? 'day' : 'days',
-                              style: AppTypography.unitLarge(dc.textTertiary),
+                              style: AppTypography.unitHero(dc.textTertiary),
                             ),
                           ],
                         ],

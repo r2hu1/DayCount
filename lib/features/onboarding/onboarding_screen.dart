@@ -207,7 +207,7 @@ class _Slide1 extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text('42', style: AppTypography.numberL(dc.ink)),
+                      Text('42', style: AppTypography.gridCount(dc.ink)),
                       const SizedBox(width: AppSpacing.xs),
                       Text(
                         'days since',
@@ -231,7 +231,7 @@ class _Slide1 extends StatelessWidget {
                     const SizedBox(width: AppSpacing.sm),
                     Text(
                       'days',
-                      style: AppTypography.unitLarge(dc.textTertiary),
+                      style: AppTypography.unitHero(dc.textTertiary),
                     ),
                   ],
                 ),
@@ -258,19 +258,19 @@ class _Slide2 extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Japan trip', style: AppTypography.titleCard(dc.ink)),
+            Text('Japan trip', style: AppTypography.titleHero(DayCountTokens.heroInk)),
             const SizedBox(height: AppSpacing.sm),
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text('14', style: AppTypography.displayM(dc.ink)),
+                Text('14', style: AppTypography.heroCount(DayCountTokens.heroInk)),
                 const SizedBox(width: AppSpacing.sm),
-                Text('days', style: AppTypography.unitLarge(dc.heroUnitText)),
+                Text('days', style: AppTypography.unitHero(DayCountTokens.heroSecondary)),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            const TickProgressBar(progress: 0.62, tickCount: 14),
+            const TickProgressBar(progress: 0.62, tickCount: 24),
           ],
         ),
       ),
@@ -296,7 +296,7 @@ class _Slide3 extends StatelessWidget {
               children: [
                 const RingProgress(progress: 0.46, size: 36),
                 const SizedBox(width: AppSpacing.md),
-                Text('Bike serviced', style: AppTypography.titleCard(dc.ink)),
+                Text('Bike serviced', style: AppTypography.titleHero(dc.ink)),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
@@ -304,11 +304,11 @@ class _Slide3 extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text('42', style: AppTypography.displayM(dc.ink)),
+                Text('42', style: AppTypography.heroCount(dc.ink, sizeOverride: 48)),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
                   'days since',
-                  style: AppTypography.unitLarge(dc.textTertiary),
+                  style: AppTypography.unitHero(dc.textTertiary),
                 ),
               ],
             ),
@@ -359,9 +359,9 @@ class _Slide4 extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Japan trip', style: AppTypography.caption(dc.ink)),
+                    child: Text('Japan trip', style: AppTypography.caption(DayCountTokens.heroInk)),
                   ),
-                  Text('14', style: AppTypography.numberM(dc.ink)),
+                  Text('14', style: AppTypography.numberM(DayCountTokens.heroInk)),
                 ],
               ),
             ),
@@ -441,8 +441,9 @@ class _Slide5 extends StatelessWidget {
                   child: Column(
                     children: [
                       PastelAvatar(
-                        color: dc.avatarForIndex(idx),
-                        child: AppIcon(preset.icon, size: 22, color: dc.ink),
+                        color: DayCountTokens.iconSwatches[
+                            (idx + 1) % DayCountTokens.iconSwatches.length].color,
+                        child: AppIcon(preset.icon, size: 22, color: DayCountTokens.heroInk),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(

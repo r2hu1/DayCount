@@ -101,8 +101,9 @@ class CategoryManagerScreen extends ConsumerWidget {
                     children: [
                       PastelAvatar(
                         size: 40,
-                        color: dc.avatarForIndex(idx),
-                        child: AppIcon(c.icon, size: 18, color: dc.ink),
+                        color: DayCountTokens.iconSwatches[
+                            (idx + 1) % DayCountTokens.iconSwatches.length].color,
+                        child: AppIcon(c.icon, size: 18, color: DayCountTokens.heroInk),
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(

@@ -117,7 +117,7 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                                 children: [
                                   Text(
                                     primary,
-                                    style: AppTypography.numberL(dc.ink),
+                                    style: AppTypography.gridCount(dc.ink),
                                   ),
                                   const SizedBox(width: AppSpacing.xs),
                                   Text(
@@ -143,7 +143,7 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                                     title,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.titleCard(dc.ink),
+                                    style: AppTypography.titleHero(DayCountTokens.heroInk),
                                   ),
                                 ),
                                 Row(
@@ -153,14 +153,12 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
                                   children: [
                                     Text(
                                       primary,
-                                      style: AppTypography.displayM(dc.ink),
+                                      style: AppTypography.heroCount(DayCountTokens.heroInk, sizeOverride: 48),
                                     ),
                                     const SizedBox(width: AppSpacing.xs),
                                     Text(
                                       unit,
-                                      style: AppTypography.unitLarge(
-                                        dc.heroUnitText,
-                                      ),
+                                      style: AppTypography.unitHero(DayCountTokens.heroSecondary),
                                     ),
                                   ],
                                 ),

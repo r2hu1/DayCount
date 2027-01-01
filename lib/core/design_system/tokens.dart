@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Reference UI design tokens: soft grey canvas, white cards, huge Geist numerals, black pills.
+/// Reference UI design tokens — matched tightly to the reference image.
 class AppSpacing {
   const AppSpacing._();
 
@@ -13,7 +13,7 @@ class AppSpacing {
   static const double xl = 24;
   static const double xxl = 32;
   static const double xxxl = 40;
-  static const double touch = 48;
+  static const double touch = 44;
 
   static const EdgeInsetsDirectional screenHorizontal =
       EdgeInsetsDirectional.symmetric(horizontal: screen);
@@ -22,15 +22,19 @@ class AppSpacing {
 class AppRadii {
   const AppRadii._();
 
-  static const double tick = 4;
-  static const double statTile = 20;
-  static const double card = 24;
-  static const double hero = 28;
+  static const double tick = 1.5;
+  static const double search = 14;
+  static const double iconTile = 16;
+  static const double filterPill = 17;
+  static const double card = 20;
+  static const double hero = 24;
+  static const double sheet = 28;
   static const double widget = 28;
-  static const double sheet = 32;
   static const double pill = 999;
 
-  static final BorderRadius statTileRadius = BorderRadius.circular(statTile);
+  static final BorderRadius searchRadius = BorderRadius.circular(search);
+  static final BorderRadius iconTileRadius = BorderRadius.circular(iconTile);
+  static final BorderRadius filterPillRadius = BorderRadius.circular(filterPill);
   static final BorderRadius cardRadius = BorderRadius.circular(card);
   static final BorderRadius heroRadius = BorderRadius.circular(hero);
   static final BorderRadius widgetRadius = BorderRadius.circular(widget);
@@ -43,7 +47,7 @@ class AppMotion {
   const AppMotion._();
 
   static const Duration press = Duration(milliseconds: 120);
-  static const Duration fast = Duration(milliseconds: 160);
+  static const Duration fast = Duration(milliseconds: 180);
   static const Duration standard = Duration(milliseconds: 240);
   static const Duration number = Duration(milliseconds: 400);
   static const Duration progress = Duration(milliseconds: 600);
@@ -51,7 +55,6 @@ class AppMotion {
   static const Curve easeOut = Curves.easeOut;
   static const Curve easeOutCubic = Curves.easeOutCubic;
   static const Curve emphasized = Cubic(0.2, 0, 0, 1);
-  static const Curve progressCurve = Curves.easeOutQuart;
 }
 
 class AppTypography {
@@ -74,27 +77,27 @@ class AppTypography {
         fontSize: sizeOverride ?? 64,
         fontWeight: FontWeight.w600,
         height: 1.0,
-        letterSpacing: -1.8,
+        letterSpacing: -2.0,
         color: color,
         fontFeatures: const [FontFeature.tabularFigures()],
       );
 
-  static TextStyle displayM(Color color, {double? sizeOverride}) => TextStyle(
+  static TextStyle heroCount(Color color, {double? sizeOverride}) => TextStyle(
         fontFamily: family,
-        fontSize: sizeOverride ?? 56,
+        fontSize: sizeOverride ?? 64,
         fontWeight: FontWeight.w600,
         height: 1.0,
-        letterSpacing: -1.5,
+        letterSpacing: -2.0,
         color: color,
         fontFeatures: const [FontFeature.tabularFigures()],
       );
 
-  static TextStyle numberL(Color color, {double? sizeOverride}) => TextStyle(
+  static TextStyle gridCount(Color color, {double? sizeOverride}) => TextStyle(
         fontFamily: family,
-        fontSize: sizeOverride ?? 40,
+        fontSize: sizeOverride ?? 34,
         fontWeight: FontWeight.w600,
         height: 1.0,
-        letterSpacing: -1.0,
+        letterSpacing: -0.9,
         color: color,
         fontFeatures: const [FontFeature.tabularFigures()],
       );
@@ -111,10 +114,10 @@ class AppTypography {
 
   static TextStyle titleScreen(Color color) => TextStyle(
         fontFamily: family,
-        fontSize: 44,
+        fontSize: 34,
         fontWeight: FontWeight.w600,
-        height: 1.05,
-        letterSpacing: -1.2,
+        height: 1.1,
+        letterSpacing: -0.8,
         color: color,
       );
 
@@ -127,12 +130,21 @@ class AppTypography {
         color: color,
       );
 
-  static TextStyle titleCard(Color color) => TextStyle(
+  static TextStyle titleHero(Color color) => TextStyle(
         fontFamily: family,
-        fontSize: 22,
+        fontSize: 17,
         fontWeight: FontWeight.w500,
-        height: 1.2,
-        letterSpacing: -0.3,
+        height: 1.25,
+        letterSpacing: -0.2,
+        color: color,
+      );
+
+  static TextStyle titleGrid(Color color) => TextStyle(
+        fontFamily: family,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        height: 1.25,
+        letterSpacing: -0.1,
         color: color,
       );
 
@@ -155,9 +167,17 @@ class AppTypography {
 
   static TextStyle subtitle(Color color) => TextStyle(
         fontFamily: family,
-        fontSize: 15,
+        fontSize: 14,
         fontWeight: FontWeight.w400,
         height: 1.3,
+        color: color,
+      );
+
+  static TextStyle filterPill(Color color) => TextStyle(
+        fontFamily: family,
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        height: 1.2,
         color: color,
       );
 
@@ -169,12 +189,20 @@ class AppTypography {
         color: color,
       );
 
-  static TextStyle unitLarge(Color color) => TextStyle(
+  static TextStyle dateSmall(Color color) => TextStyle(
         fontFamily: family,
-        fontSize: 24,
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        height: 1.2,
+        color: color,
+      );
+
+  static TextStyle unitHero(Color color) => TextStyle(
+        fontFamily: family,
+        fontSize: 20,
         fontWeight: FontWeight.w500,
         height: 1.0,
-        letterSpacing: -0.3,
+        letterSpacing: -0.2,
         color: color,
       );
 
@@ -188,7 +216,7 @@ class AppTypography {
 
   static TextStyle tab(Color color, {bool selected = false}) => TextStyle(
         fontFamily: family,
-        fontSize: 15,
+        fontSize: 14,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         height: 1.2,
         color: color,
@@ -215,20 +243,9 @@ class DayCountTokens extends ThemeExtension<DayCountTokens> {
     required this.textSecondary,
     required this.textTertiary,
     required this.track,
-    required this.tickUnfilledOnHero,
     required this.hairline,
-    required this.positiveFill,
-    required this.positiveText,
     required this.warning,
     required this.destructive,
-    required this.meshMint,
-    required this.meshLavender,
-    required this.meshYellow,
-    required this.heroUnitText,
-    required this.avatarBlue,
-    required this.avatarYellow,
-    required this.avatarLavender,
-    required this.avatarMint,
     required this.scrim,
     required this.isDark,
   });
@@ -242,85 +259,77 @@ class DayCountTokens extends ThemeExtension<DayCountTokens> {
   final Color textSecondary;
   final Color textTertiary;
   final Color track;
-  final Color tickUnfilledOnHero;
   final Color hairline;
-  final Color positiveFill;
-  final Color positiveText;
   final Color warning;
   final Color destructive;
-  final Color meshMint;
-  final Color meshLavender;
-  final Color meshYellow;
-  final Color heroUnitText;
-  final Color avatarBlue;
-  final Color avatarYellow;
-  final Color avatarLavender;
-  final Color avatarMint;
   final Color scrim;
   final bool isDark;
 
-  List<Color> get avatarPastels => [
-        avatarBlue,
-        avatarYellow,
-        avatarLavender,
-        avatarMint,
-      ];
+  // Hero card ALWAYS stays light & pastel with dark ink in both Light & Dark themes (§1).
+  static const Color heroMint = Color(0xFFC3E9DE);
+  static const Color heroLavender = Color(0xFFD3DFF9);
+  static const Color heroYellow = Color(0xFFF2EDBC);
+  static const Color heroInk = Color(0xFF0A0A0A);
+  static const Color heroBlack = Color(0xFF141316);
+  static const Color heroSecondary = Color(0xFF4A4F52);
+  static const Color heroTickEmpty = Color(0x26141316); // #141316 at 15% opacity
 
-  Color avatarForIndex(int index) =>
-      avatarPastels[index.abs() % avatarPastels.length];
+  // 8 curated icon-circle background swatches (§7).
+  static const List<({String key, Color color})> iconSwatches = [
+    (key: 'white', color: Color(0xFFFFFFFF)),
+    (key: 'mint', color: Color(0xFFC3E9DE)),
+    (key: 'lavender', color: Color(0xFFD3DFF9)),
+    (key: 'yellow', color: Color(0xFFF2EDBC)),
+    (key: 'blush', color: Color(0xFFF6D5D0)),
+    (key: 'lilac', color: Color(0xFFE3D7F7)),
+    (key: 'sage', color: Color(0xFFD9ECD2)),
+    (key: 'black', color: Color(0xFF141316)),
+  ];
+
+  static Color iconBgForKey(String? key) {
+    if (key == null) return const Color(0xFFFFFFFF);
+    for (final s in iconSwatches) {
+      if (s.key == key) return s.color;
+    }
+    return const Color(0xFFFFFFFF);
+  }
+
+  static Color iconFgForBg(Color bg) {
+    return bg.value == 0xFF141316
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF0A0A0A);
+  }
 
   static const light = DayCountTokens(
     canvas: Color(0xFFF5F4F7),
     card: Color(0xFFFFFFFF),
     cardMuted: Color(0xFFF1F0F3),
-    ink: Color(0xFF0A0A0B),
+    ink: Color(0xFF0A0A0A),
     black: Color(0xFF141316),
     onBlack: Color(0xFFFFFFFF),
     textSecondary: Color(0xFF7A7A7C),
     textTertiary: Color(0xFFAEB0B4),
-    track: Color(0xFFE7E6E9),
-    tickUnfilledOnHero: Color(0xFFCDD3C6),
-    hairline: Color(0xFFECEBEF),
-    positiveFill: Color(0xFFE3F3EA),
-    positiveText: Color(0xFF2E8B62),
+    track: Color(0xFFEAEAEC),
+    hairline: Color(0xFFEAEAEC),
     warning: Color(0xFFB8741A),
     destructive: Color(0xFFC8402F),
-    meshMint: Color(0xFFC3E9DE),
-    meshLavender: Color(0xFFD3DFF9),
-    meshYellow: Color(0xFFF2EDBC),
-    heroUnitText: Color(0xFF4A4F52),
-    avatarBlue: Color(0xFFC9E2EE),
-    avatarYellow: Color(0xFFE9EEC5),
-    avatarLavender: Color(0xFFCAD1FA),
-    avatarMint: Color(0xFFC9EDE3),
     scrim: Color(0x4D000000),
     isDark: false,
   );
 
   static const dark = DayCountTokens(
-    canvas: Color(0xFF0E0E10),
-    card: Color(0xFF1A1A1D),
-    cardMuted: Color(0xFF222226),
-    ink: Color(0xFFF5F4F7),
-    black: Color(0xFFF5F4F7),
-    onBlack: Color(0xFF0E0E10),
-    textSecondary: Color(0xFFA1A1A6),
-    textTertiary: Color(0xFF6E6E73),
-    track: Color(0xFF2C2C30),
-    tickUnfilledOnHero: Color(0xFF3A3F3C),
-    hairline: Color(0xFF26262A),
-    positiveFill: Color(0xFF1A3327),
-    positiveText: Color(0xFF5CAB87),
+    canvas: Color(0xFF0B0B0C),
+    card: Color(0xFF18181A),
+    cardMuted: Color(0xFF222225),
+    ink: Color(0xFFF5F5F7),
+    black: Color(0xFFF5F5F7),
+    onBlack: Color(0xFF0B0B0C),
+    textSecondary: Color(0xFF8E8E93),
+    textTertiary: Color(0xFF5A5A5F),
+    track: Color(0xFF2A2A2D),
+    hairline: Color(0xFF2A2A2D),
     warning: Color(0xFFE0A45A),
     destructive: Color(0xFFF08A78),
-    meshMint: Color(0xFF1F3B34),
-    meshLavender: Color(0xFF232A45),
-    meshYellow: Color(0xFF3A3A22),
-    heroUnitText: Color(0xFFB8BEB9),
-    avatarBlue: Color(0xFF2A3B47),
-    avatarYellow: Color(0xFF3D3F2A),
-    avatarLavender: Color(0xFF2F3150),
-    avatarMint: Color(0xFF243F39),
     scrim: Color(0x80000000),
     isDark: true,
   );
@@ -336,20 +345,9 @@ class DayCountTokens extends ThemeExtension<DayCountTokens> {
     Color? textSecondary,
     Color? textTertiary,
     Color? track,
-    Color? tickUnfilledOnHero,
     Color? hairline,
-    Color? positiveFill,
-    Color? positiveText,
     Color? warning,
     Color? destructive,
-    Color? meshMint,
-    Color? meshLavender,
-    Color? meshYellow,
-    Color? heroUnitText,
-    Color? avatarBlue,
-    Color? avatarYellow,
-    Color? avatarLavender,
-    Color? avatarMint,
     Color? scrim,
     bool? isDark,
   }) {
@@ -363,20 +361,9 @@ class DayCountTokens extends ThemeExtension<DayCountTokens> {
       textSecondary: textSecondary ?? this.textSecondary,
       textTertiary: textTertiary ?? this.textTertiary,
       track: track ?? this.track,
-      tickUnfilledOnHero: tickUnfilledOnHero ?? this.tickUnfilledOnHero,
       hairline: hairline ?? this.hairline,
-      positiveFill: positiveFill ?? this.positiveFill,
-      positiveText: positiveText ?? this.positiveText,
       warning: warning ?? this.warning,
       destructive: destructive ?? this.destructive,
-      meshMint: meshMint ?? this.meshMint,
-      meshLavender: meshLavender ?? this.meshLavender,
-      meshYellow: meshYellow ?? this.meshYellow,
-      heroUnitText: heroUnitText ?? this.heroUnitText,
-      avatarBlue: avatarBlue ?? this.avatarBlue,
-      avatarYellow: avatarYellow ?? this.avatarYellow,
-      avatarLavender: avatarLavender ?? this.avatarLavender,
-      avatarMint: avatarMint ?? this.avatarMint,
       scrim: scrim ?? this.scrim,
       isDark: isDark ?? this.isDark,
     );
@@ -395,21 +382,9 @@ class DayCountTokens extends ThemeExtension<DayCountTokens> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textTertiary: Color.lerp(textTertiary, other.textTertiary, t)!,
       track: Color.lerp(track, other.track, t)!,
-      tickUnfilledOnHero:
-          Color.lerp(tickUnfilledOnHero, other.tickUnfilledOnHero, t)!,
       hairline: Color.lerp(hairline, other.hairline, t)!,
-      positiveFill: Color.lerp(positiveFill, other.positiveFill, t)!,
-      positiveText: Color.lerp(positiveText, other.positiveText, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
       destructive: Color.lerp(destructive, other.destructive, t)!,
-      meshMint: Color.lerp(meshMint, other.meshMint, t)!,
-      meshLavender: Color.lerp(meshLavender, other.meshLavender, t)!,
-      meshYellow: Color.lerp(meshYellow, other.meshYellow, t)!,
-      heroUnitText: Color.lerp(heroUnitText, other.heroUnitText, t)!,
-      avatarBlue: Color.lerp(avatarBlue, other.avatarBlue, t)!,
-      avatarYellow: Color.lerp(avatarYellow, other.avatarYellow, t)!,
-      avatarLavender: Color.lerp(avatarLavender, other.avatarLavender, t)!,
-      avatarMint: Color.lerp(avatarMint, other.avatarMint, t)!,
       scrim: Color.lerp(scrim, other.scrim, t)!,
       isDark: t < 0.5 ? isDark : other.isDark,
     );

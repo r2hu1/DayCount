@@ -54,7 +54,7 @@ class _PressableScaleState extends State<PressableScale> {
         duration: AppMotion.press,
         curve: AppMotion.easeOut,
         child: AnimatedOpacity(
-          opacity: _pressed ? 0.88 : 1.0,
+          opacity: _pressed ? 0.85 : 1.0,
           duration: AppMotion.press,
           child: widget.child,
         ),
@@ -431,13 +431,13 @@ class RefToggle extends StatelessWidget {
   }
 }
 
-/// Discrete rounded vertical tick progress bar for the Home hero card.
+/// 24 discrete rounded vertical tick segments (4dp wide, 14dp tall, 3dp gap, 1.5 radius).
 class TickProgressBar extends StatelessWidget {
   const TickProgressBar({
     super.key,
     required this.progress,
-    this.tickCount = 18,
-    this.height = 28,
+    this.tickCount = 24,
+    this.height = 14,
   });
 
   final double progress;
@@ -446,23 +446,24 @@ class TickProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dc = context.dc;
     final filledCount = (progress.clamp(0.0, 1.0) * tickCount).round();
     return SizedBox(
       height: height,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < tickCount; i++)
-            Expanded(
-              child: Container(
-                margin: EdgeInsetsDirectional.only(
-                  end: i == tickCount - 1 ? 0 : 6,
-                ),
-                decoration: BoxDecoration(
-                  color: i < filledCount ? dc.ink : dc.tickUnfilledOnHero,
-                  borderRadius: BorderRadius.circular(AppRadii.tick),
-                ),
+            Container(
+              width: 4,
+              height: height,
+              margin: EdgeInsetsDirectional.only(
+                end: i == tickCount - 1 ? 0 : 3,
+              ),
+              decoration: BoxDecoration(
+                color: i < filledCount
+                    ? DayCountTokens.heroBlack
+                    : DayCountTokens.heroTickEmpty,
+                borderRadius: BorderRadius.circular(AppRadii.tick),
               ),
             ),
         ],
@@ -582,7 +583,7 @@ class ThinProgressBar extends StatelessWidget {
   }
 }
 
-/// The ONLY gradient allowed in the app (§4 #7): soft pastel mesh on the Home hero card.
+/// Hero pastel mesh — ALWAYS light & pastel on white in both Light & Dark themes (§1).
 class HeroMeshContainer extends StatelessWidget {
   const HeroMeshContainer({
     super.key,
@@ -599,14 +600,13 @@ class HeroMeshContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dc = context.dc;
     final box = ClipRRect(
       borderRadius: AppRadii.heroRadius,
       child: CustomPaint(
-        painter: _HeroMeshPainter(
-          mint: dc.meshMint,
-          lavender: dc.meshLavender,
-          yellow: dc.meshYellow,
+        painter: const _HeroMeshPainter(
+          mint: DayCountTokens.heroMint,
+          lavender: DayCountTokens.heroLavender,
+          yellow: DayCountTokens.heroYellow,
         ),
         child: Padding(padding: padding, child: child),
       ),
@@ -630,33 +630,36 @@ class _HeroMeshPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    // Soft mint-to-yellow base
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [mint, yellow],
-        ).createShader(rect),
-    );
-    // Soft lavender-blue bloom top-right
+    // Pure white base so soft pastel blobs stay bright, airy, and never muddy
+    canvas.drawRect(rect, Paint()..color = const Color(0xFFFFFFFF));
+
+    // Soft mint blob top-left
     canvas.drawRect(
       rect,
       Paint()
         ..shader = RadialGradient(
-          center: const Alignment(0.85, -0.7),
-          radius: 1.05,
+          center: const Alignment(-0.85, -0.75),
+          radius: 1.15,
+          colors: [mint, mint.withValues(alpha: 0)],
+        ).createShader(rect),
+    );
+    // Soft lavender blob top-right
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0.9, -0.65),
+          radius: 1.1,
           colors: [lavender, lavender.withValues(alpha: 0)],
         ).createShader(rect),
     );
-    // Soft pale yellow glow bottom-left
+    // Soft pale yellow blob bottom
     canvas.drawRect(
       rect,
       Paint()
         ..shader = RadialGradient(
-          center: const Alignment(-0.7, 0.9),
-          radius: 0.9,
+          center: const Alignment(-0.15, 0.95),
+          radius: 1.1,
           colors: [yellow, yellow.withValues(alpha: 0)],
         ).createShader(rect),
     );
@@ -856,6 +859,63 @@ class RefRollingNumber extends StatelessWidget {
         textAlign: textAlign,
         maxLines: 1,
         style: style,
+      ),
+    );
+  }
+}
+
+/// Horizontally scrollable segmented filter pills (§4):
+/// height 34dp, h-padding 14dp, radius 17dp, 14sp w500, 8dp gap, 180ms easeOut, no ripple.
+class FilterPillRow extends StatelessWidget {
+  const FilterPillRow({
+    super.key,
+    required this.labels,
+    required this.selectedIndex,
+    required this.onSelected,
+    this.padding = AppSpacing.screenHorizontal,
+  });
+
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final dc = context.dc;
+    return SizedBox(
+      height: 34,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: padding,
+        itemCount: labels.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+        itemBuilder: (_, idx) {
+          final selected = idx == selectedIndex;
+          return PressableScale(
+            haptic: true,
+            pressedScale: 0.96,
+            onTap: () => onSelected(idx),
+            child: AnimatedContainer(
+              duration: AppMotion.fast,
+              curve: AppMotion.easeOut,
+              height: 34,
+              alignment: Alignment.center,
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: selected ? dc.black : dc.card,
+                borderRadius: AppRadii.filterPillRadius,
+              ),
+              child: Text(
+                labels[idx],
+                maxLines: 1,
+                style: AppTypography.filterPill(
+                  selected ? dc.onBlack : dc.ink,
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
