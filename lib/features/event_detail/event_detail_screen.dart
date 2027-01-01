@@ -400,13 +400,26 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
         };
 
         final milestoneInfo = _computeNextMilestone(result.absDays);
-        final milestoneSpan =
-            (milestoneInfo.nextDays - milestoneInfo.prevDays).clamp(1, 999999);
         final milestoneProgress =
-            ((result.absDays - milestoneInfo.prevDays) / milestoneSpan)
+            (result.absDays / milestoneInfo.nextDays.clamp(1, 999999))
                 .clamp(0.0, 1.0);
         final daysToMilestone =
             (milestoneInfo.nextDays - result.absDays).clamp(0, 999999);
+        final visibleMilestones = <int>[];
+        if (result.absDays >= 365) {
+          final nextYear = ((result.absDays ~/ 365) + 1) * 365;
+          final startYear = (nextYear - 365 * 2).clamp(365, nextYear);
+          for (var y = startYear; visibleMilestones.length < 5; y += 365) {
+            visibleMilestones.add(y);
+          }
+        } else {
+          final nextIdx = _kMilestoneLadder.indexOf(milestoneInfo.nextDays);
+          final safeNext = nextIdx == -1 ? _kMilestoneLadder.length - 1 : nextIdx;
+          final startIdx = (safeNext - 2).clamp(0, _kMilestoneLadder.length - 5);
+          for (var i = startIdx; i < startIdx + 5; i++) {
+            visibleMilestones.add(_kMilestoneLadder[i]);
+          }
+        }
 
         final visibleLogs = _showAllHistory ? logs : logs.take(5).toList();
         final divColor =
@@ -737,15 +750,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             const SizedBox(height: 14),
                             Row(
                               children: [
-                                for (var i = 0; i < 5; i++) ...[
+                                for (var i = 0; i < visibleMilestones.length; i++) ...[
                                   if (i > 0) const SizedBox(width: 6),
                                   Expanded(
                                     child: _MilestoneBadge(
                                       label: _shortBadgeLabel(
-                                        _kMilestoneLadder[i],
+                                        visibleMilestones[i],
                                       ),
                                       earned:
-                                          result.absDays >= _kMilestoneLadder[i],
+                                          result.absDays >= visibleMilestones[i],
                                     ),
                                   ),
                                 ],
