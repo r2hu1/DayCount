@@ -94,7 +94,7 @@ object WidgetDataStore {
             .apply()
     }
 
-    fun consumePendingConfig(context: Context): WidgetConfig? {
+    fun peekPendingConfig(context: Context): WidgetConfig? {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val hasPending = prefs.contains(PENDING_STYLE_KEY) ||
             prefs.contains(PENDING_EVENT_KEY) ||
@@ -103,16 +103,22 @@ object WidgetDataStore {
         val eventId = prefs.getString(PENDING_EVENT_KEY, "")?.ifBlank { null }
         val style = prefs.getString(PENDING_STYLE_KEY, "minimal")?.ifBlank { "minimal" } ?: "minimal"
         val accent = prefs.getString(PENDING_ACCENT_KEY, "auto")?.ifBlank { "auto" } ?: "auto"
-        prefs.edit()
-            .remove(PENDING_EVENT_KEY)
-            .remove(PENDING_STYLE_KEY)
-            .remove(PENDING_ACCENT_KEY)
-            .apply()
         return WidgetConfig(
             eventId = eventId,
             style = if (style == "compact") "minimal" else style,
             accent = accent,
         )
+    }
+
+    fun consumePendingConfig(context: Context): WidgetConfig? {
+        val cfg = peekPendingConfig(context) ?: return null
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .remove(PENDING_EVENT_KEY)
+            .remove(PENDING_STYLE_KEY)
+            .remove(PENDING_ACCENT_KEY)
+            .apply()
+        return cfg
     }
 
     fun readSnapshot(context: Context, today: LocalDate = LocalDate.now()): WidgetSnapshot {

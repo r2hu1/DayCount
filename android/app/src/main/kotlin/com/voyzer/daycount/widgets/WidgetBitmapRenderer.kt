@@ -149,7 +149,7 @@ object WidgetBitmapRenderer {
             shader = RadialGradient(
                 w * 0.92f,
                 h * 0.08f,
-                w * 0.85f,
+                w * 1.15f,
                 intArrayOf(blobWithAlpha, blobClear),
                 floatArrayOf(0f, 1f),
                 Shader.TileMode.CLAMP,

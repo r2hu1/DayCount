@@ -5,20 +5,27 @@ import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 
-class DayCountWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = DayCountWidget()
+abstract class BaseDayCountWidgetReceiver : GlanceAppWidgetReceiver() {
+    abstract val defaultStyle: String
 
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        val pending = WidgetDataStore.consumePendingConfig(context)
-        if (pending != null) {
-            appWidgetIds.forEach { id ->
-                val existing = WidgetDataStore.readConfig(context, id)
-                if (existing.eventId == null && existing.style == "minimal") {
-                    WidgetDataStore.saveConfig(context, id, pending)
+        val peeked = WidgetDataStore.peekPendingConfig(context)
+        if (peeked != null && peeked.style == defaultStyle) {
+            val pending = WidgetDataStore.consumePendingConfig(context)
+            if (pending != null) {
+                appWidgetIds.forEach { id ->
+                    val existing = WidgetDataStore.readConfig(context, id, defaultStyle = defaultStyle)
+                    if (existing.eventId == null && existing.accent == "auto") {
+                        WidgetDataStore.saveConfig(
+                            context,
+                            id,
+                            pending.copy(style = defaultStyle),
+                        )
+                    }
                 }
             }
         }
@@ -31,29 +38,22 @@ class DayCountWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class DayCountPastelWidgetReceiver : GlanceAppWidgetReceiver() {
+class DayCountWidgetReceiver : BaseDayCountWidgetReceiver() {
+    override val defaultStyle: String = "minimal"
+    override val glanceAppWidget: GlanceAppWidget = DayCountWidget()
+}
+
+class DayCountPastelWidgetReceiver : BaseDayCountWidgetReceiver() {
+    override val defaultStyle: String = "pastel"
     override val glanceAppWidget: GlanceAppWidget = DayCountPastelWidget()
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id -> WidgetDataStore.deleteConfig(context, id) }
-        super.onDeleted(context, appWidgetIds)
-    }
 }
 
-class DayCountBoldWidgetReceiver : GlanceAppWidgetReceiver() {
+class DayCountBoldWidgetReceiver : BaseDayCountWidgetReceiver() {
+    override val defaultStyle: String = "bold"
     override val glanceAppWidget: GlanceAppWidget = DayCountBoldWidget()
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id -> WidgetDataStore.deleteConfig(context, id) }
-        super.onDeleted(context, appWidgetIds)
-    }
 }
 
-class DayCountListWidgetReceiver : GlanceAppWidgetReceiver() {
+class DayCountListWidgetReceiver : BaseDayCountWidgetReceiver() {
+    override val defaultStyle: String = "list"
     override val glanceAppWidget: GlanceAppWidget = DayCountListWidget()
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id -> WidgetDataStore.deleteConfig(context, id) }
-        super.onDeleted(context, appWidgetIds)
-    }
 }
