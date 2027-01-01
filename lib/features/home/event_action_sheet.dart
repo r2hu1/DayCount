@@ -168,9 +168,9 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: maxHeight),
               child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 decoration: BoxDecoration(
-                  color: _confirmingDelete ? dc.card : dc.canvas,
+                  color: dc.card,
                   borderRadius: BorderRadius.circular(28),
                 ),
                 child: SingleChildScrollView(
@@ -231,16 +231,12 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                             },
                           )
                         else ...[
-                          // 1. Header card
+                          // 1. Header
                           Semantics(
                             label: headerSemantics,
                             excludeSemantics: true,
-                            child: Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: dc.card,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(0, 8, 0, 16),
                               child: Row(
                                 children: [
                                   Container(
@@ -337,7 +333,6 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
 
                           // 2. Quick actions (4 equal tiles, or 2×2 at >= 200% font scale)
                           _buildQuickActions(
@@ -348,17 +343,11 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                             dc,
                             wrap2x2: textScale >= 1.8,
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
 
-                          // 3. More card
-                          Container(
-                            decoration: BoxDecoration(
-                              color: dc.card,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Column(
-                              children: [
+                          // 3. More rows directly on sheet
+                          Column(
+                            children: [
                                 if (result.effectiveMode ==
                                     EventMode.since) ...[
                                   _MoreRow(
@@ -455,27 +444,17 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                                     );
                                   },
                                 ),
+                                Container(height: 1, color: dc.hairline),
+                                _MoreRow(
+                                  icon: LucideIcons.trash2,
+                                  label: 'Delete event',
+                                  tint: danger,
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    setState(() => _confirmingDelete = true);
+                                  },
+                                ),
                               ],
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-
-                          // 4. Delete card (its own group)
-                          Container(
-                            decoration: BoxDecoration(
-                              color: dc.card,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: _MoreRow(
-                              icon: LucideIcons.trash2,
-                              label: 'Delete event',
-                              tint: danger,
-                              onTap: () {
-                                HapticFeedback.lightImpact();
-                                setState(() => _confirmingDelete = true);
-                              },
-                            ),
                           ),
                         ],
                       ],
@@ -638,7 +617,9 @@ class _QuickTileState extends State<_QuickTile> {
     final dc = context.dc;
     final pressedBg =
         dc.isDark ? const Color(0xFF222225) : const Color(0xFFF0F0F2);
-    final bg = widget.active ? dc.black : (_pressed ? pressedBg : dc.card);
+    final bg = widget.active
+        ? dc.black
+        : (_pressed ? pressedBg : dc.cardMuted);
     final fg = widget.active ? dc.onBlack : dc.ink;
 
     return Semantics(
