@@ -143,6 +143,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
     final dc = context.dc;
     await showModalBottomSheet(
       context: context,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.screen),

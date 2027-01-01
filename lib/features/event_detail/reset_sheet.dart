@@ -41,6 +41,8 @@ class ResetSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
       builder: (_) => ResetSheet(
         title: title,
         initialDate: initialDate,

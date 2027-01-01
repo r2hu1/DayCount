@@ -109,6 +109,7 @@ class DayCountTheme {
         backgroundColor: tokens.card,
         modalBackgroundColor: tokens.card,
         modalBarrierColor: tokens.scrim,
+        clipBehavior: Clip.antiAlias,
         elevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
         showDragHandle: false,

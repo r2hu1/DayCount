@@ -56,7 +56,9 @@ class AddEditEventSheet extends ConsumerStatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
       backgroundColor: context.dc.canvas,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
       builder: (_) => FractionallySizedBox(
         heightFactor: 0.95,
         child: AddEditEventSheet(

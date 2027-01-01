@@ -108,6 +108,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final dc = context.dc;
     await showModalBottomSheet(
       context: context,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.screen),
@@ -176,6 +178,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final iconFg = DayCountTokens.iconFgForBg(iconBg);
     await showModalBottomSheet(
       context: context,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.screen),
