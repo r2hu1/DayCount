@@ -365,13 +365,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
 
         final customApp = ref.watch(allCardAppearancesProvider)[event.id];
         final hasCustomGrad = customApp != null && !customApp.isNone;
-        final heroAccent = isSince
-            ? DayCountTokens.heroMint
-            : DayCountTokens.heroLavender;
-        final heroBgBase =
-            dc.isDark ? const Color(0xFF1A1F1D) : const Color(0xFFFFFFFF);
-        final heroBlobColor =
-            heroAccent.withValues(alpha: dc.isDark ? 0.45 : 0.85);
         final heroInk = hasCustomGrad
             ? customApp.primaryInk
             : DayCountTokens.heroInk;
@@ -495,35 +488,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                     bottomPad + 32,
                   ),
                   children: [
-                    // Hero card (honors custom Appearance gradient if set)
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: hasCustomGrad ? null : heroBgBase,
-                        gradient: hasCustomGrad
-                            ? customApp.toGradient()
-                            : LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  heroBlobColor,
-                                  Color.lerp(
-                                    heroAccent,
-                                    const Color(0xFFFFFFFF),
-                                    dc.isDark ? 0.15 : 0.45,
-                                  )!,
-                                  Color.lerp(
-                                    heroAccent,
-                                    DayCountTokens.heroYellow,
-                                    0.35,
-                                  )!,
-                                ],
-                              ),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                    // Hero card (honors custom Appearance gradient if set, else default pastel mesh)
+                    Builder(
+                      builder: (_) {
+                        final heroContent = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                           Row(
                             children: [
                               Container(
@@ -710,7 +680,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             ),
                           ),
                         ],
-                      ),
+                        );
+                        if (hasCustomGrad) {
+                          return Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              gradient: customApp.toGradient(),
+                              borderRadius: AppRadii.heroRadius,
+                            ),
+                            child: heroContent,
+                          );
+                        }
+                        return HeroMeshContainer(
+                          padding: const EdgeInsets.all(20),
+                          child: heroContent,
+                        );
+                      },
                     ),
                     const SizedBox(height: 16),
 
