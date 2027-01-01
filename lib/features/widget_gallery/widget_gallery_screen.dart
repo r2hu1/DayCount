@@ -412,8 +412,7 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
 
     final isList = _selectedSize == WidgetSize.list;
     final effectiveStyle = isList ? WidgetStyle.list : _selectedStyle;
-    final showAccent =
-        !isList && (effectiveStyle == WidgetStyle.pastel || effectiveStyle == WidgetStyle.bold);
+    final showAccent = !isList;
     final accentColor = _accentColorFor(
       _selectedAccent,
       display.isUntil,
