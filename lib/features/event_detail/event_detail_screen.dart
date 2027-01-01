@@ -1121,12 +1121,14 @@ class _GroupedRow extends StatelessWidget {
                 ),
               ),
               if (value.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Flexible(
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
                   child: Text(
                     value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
                     style: AppTypography.caption(dc.textSecondary),
                   ),
                 ),
