@@ -304,7 +304,7 @@ class EventCard extends StatelessWidget {
             children: [
               _ProgressRingIcon(
                 iconKey: iconKey,
-                progress: isToday ? 1.0 : progressValue,
+                progress: isToday ? 0.0 : progressValue,
                 size: 40,
                 iconSize: 18,
                 strokeWidth: 3,
@@ -436,7 +436,7 @@ class EventCard extends StatelessWidget {
       children: [
         _ProgressRingIcon(
           iconKey: iconKey,
-          progress: isToday ? 1.0 : progressValue,
+          progress: isToday ? 0.0 : progressValue,
           size: 40,
           iconSize: 18,
           strokeWidth: 3,
