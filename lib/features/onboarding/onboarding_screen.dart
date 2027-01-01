@@ -440,10 +440,19 @@ class _Slide5 extends StatelessWidget {
                   onTap: () => onPickPreset(preset),
                   child: Column(
                     children: [
-                      PastelAvatar(
-                        color: DayCountTokens.iconSwatches[
-                            (idx + 1) % DayCountTokens.iconSwatches.length].color,
-                        child: AppIcon(preset.icon, size: 22, color: DayCountTokens.heroInk),
+                      Builder(
+                        builder: (_) {
+                          final bg = DayCountTokens.iconSwatches[
+                              (idx + 1) % (DayCountTokens.iconSwatches.length - 1)].color;
+                          return PastelAvatar(
+                            color: bg,
+                            child: AppIcon(
+                              preset.icon,
+                              size: 22,
+                              color: DayCountTokens.iconFgForBg(bg),
+                            ),
+                          );
+                        },
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(

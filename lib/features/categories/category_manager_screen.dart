@@ -99,11 +99,20 @@ class CategoryManagerScreen extends ConsumerWidget {
                   onTap: () => _addOrEdit(context, ref, existing: c),
                   child: Row(
                     children: [
-                      PastelAvatar(
-                        size: 40,
-                        color: DayCountTokens.iconSwatches[
-                            (idx + 1) % DayCountTokens.iconSwatches.length].color,
-                        child: AppIcon(c.icon, size: 18, color: DayCountTokens.heroInk),
+                      Builder(
+                        builder: (_) {
+                          final bg = DayCountTokens.iconSwatches[
+                              (idx + 1) % (DayCountTokens.iconSwatches.length - 1)].color;
+                          return PastelAvatar(
+                            size: 40,
+                            color: bg,
+                            child: AppIcon(
+                              c.icon,
+                              size: 18,
+                              color: DayCountTokens.iconFgForBg(bg),
+                            ),
+                          );
+                        },
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
