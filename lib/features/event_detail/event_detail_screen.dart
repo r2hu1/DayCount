@@ -706,13 +706,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               ],
                             ),
                             const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: ProgressTicks(
-                                progress: milestoneProgress,
-                                height: 14,
-                                filledColor: DayCountTokens.heroMint,
-                                emptyColor: trackColor,
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: SizedBox(
+                                height: 6,
+                                width: double.infinity,
+                                child: Stack(
+                                  children: [
+                                    Container(color: trackColor),
+                                    FractionallySizedBox(
+                                      widthFactor: milestoneProgress,
+                                      child: Container(
+                                        color: DayCountTokens.heroMint,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 14),
@@ -750,13 +759,23 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               ],
                             ),
                             const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: ProgressTicks(
-                                progress: result.progress!.clamp(0.0, 1.0),
-                                height: 14,
-                                filledColor: DayCountTokens.heroLavender,
-                                emptyColor: trackColor,
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: SizedBox(
+                                height: 6,
+                                width: double.infinity,
+                                child: Stack(
+                                  children: [
+                                    Container(color: trackColor),
+                                    FractionallySizedBox(
+                                      widthFactor:
+                                          result.progress!.clamp(0.0, 1.0),
+                                      child: Container(
+                                        color: DayCountTokens.heroLavender,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],

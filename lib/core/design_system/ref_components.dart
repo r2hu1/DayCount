@@ -431,126 +431,7 @@ class RefToggle extends StatelessWidget {
   }
 }
 
-/// Shared segmented tick progress bar used across Hero, compact cards, and Detail.
-/// Ticks are 4dp wide, 14dp tall, fully rounded (2dp radius), with 3dp gaps.
-/// Automatically fills the available width: count = floor((width + 3) / 7).
-class ProgressTicks extends StatefulWidget {
-  const ProgressTicks({
-    super.key,
-    required this.progress,
-    this.height = 14,
-    this.filledColor,
-    this.emptyColor,
-    this.allEmptyMuted = false,
-    this.fixedTickCount,
-  });
-
-  final double progress;
-  final double height;
-  final Color? filledColor;
-  final Color? emptyColor;
-  final bool allEmptyMuted;
-  final int? fixedTickCount;
-
-  @override
-  State<ProgressTicks> createState() => _ProgressTicksState();
-}
-
-class _ProgressTicksState extends State<ProgressTicks>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_controller.isDismissed) {
-      final reduce = MediaQuery.disableAnimationsOf(context);
-      if (reduce) {
-        _controller.value = 1.0;
-      } else {
-        _controller.forward();
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dc = context.dc;
-    final defaultFilled =
-        dc.isDark ? const Color(0xFFF5F4F7) : const Color(0xFF141316);
-    final fill = widget.filledColor ?? defaultFilled;
-    final empty = widget.emptyColor ?? fill.withValues(alpha: 0.18);
-
-    Widget buildRow(int tickCount, double animProgress) {
-      final effectiveCount = tickCount.clamp(1, 80);
-      final targetProgress = widget.progress.clamp(0.0, 1.0);
-      var filledCount = widget.allEmptyMuted
-          ? 0
-          : (targetProgress * effectiveCount).round();
-      if (!widget.allEmptyMuted && targetProgress > 0 && filledCount == 0) {
-        filledCount = 1;
-      }
-      final animatedFilled = (filledCount * animProgress).round();
-
-      return SizedBox(
-        height: widget.height,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < effectiveCount; i++)
-              Container(
-                width: 4,
-                height: widget.height,
-                margin: EdgeInsetsDirectional.only(
-                  end: i == effectiveCount - 1 ? 0 : 3,
-                ),
-                decoration: BoxDecoration(
-                  color: i < animatedFilled ? fill : empty,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-          ],
-        ),
-      );
-    }
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final t = Curves.easeOut.transform(_controller.value);
-        if (widget.fixedTickCount != null) {
-          return buildRow(widget.fixedTickCount!, t);
-        }
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth.isFinite
-                ? constraints.maxWidth
-                : 120.0;
-            final count = ((width + 3) / 7).floor();
-            return buildRow(count, t);
-          },
-        );
-      },
-    );
-  }
-}
-
-/// Kept as an alias delegating to the single shared [ProgressTicks] widget.
+/// 24 discrete rounded vertical tick segments (4dp wide, 14dp tall, 3dp gap, 1.5 radius).
 class TickProgressBar extends StatelessWidget {
   const TickProgressBar({
     super.key,
@@ -569,12 +450,28 @@ class TickProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ProgressTicks(
-      progress: progress,
-      fixedTickCount: tickCount,
+    final filledCount = (progress.clamp(0.0, 1.0) * tickCount).round();
+    return SizedBox(
       height: height,
-      filledColor: filledColor,
-      emptyColor: emptyColor,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < tickCount; i++)
+            Container(
+              width: 4,
+              height: height,
+              margin: EdgeInsetsDirectional.only(
+                end: i == tickCount - 1 ? 0 : 3,
+              ),
+              decoration: BoxDecoration(
+                color: i < filledCount
+                    ? (filledColor ?? DayCountTokens.heroBlack)
+                    : (emptyColor ?? DayCountTokens.heroTickEmpty),
+                borderRadius: BorderRadius.circular(AppRadii.tick),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
