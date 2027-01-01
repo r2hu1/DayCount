@@ -304,6 +304,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       _NavRow(
                         icon: LucideIcons.battery,
                         title: 'Battery settings',
+                        subtitle: 'Keep midnight refresh reliable',
                         onTap: _openBatterySettings,
                       ),
                     ],
@@ -336,6 +337,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       _NavRow(
                         icon: LucideIcons.upload,
                         title: 'Import backup',
+                        subtitle: 'Restore from a JSON backup file.',
                         onTap: _importJson,
                       ),
                       const RefHairline(),
@@ -436,21 +438,24 @@ class _DropdownRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dc = context.dc;
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: AppTypography.titleRow(dc.ink))),
-        DropdownButton<T>(
-          value: value,
-          underline: const SizedBox.shrink(),
-          style: AppTypography.body(dc.textSecondary),
-          items: items
-              .map((i) => DropdownMenuItem(value: i, child: Text(labelOf(i))))
-              .toList(),
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
-        ),
-      ],
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppTypography.titleRow(dc.ink))),
+          DropdownButton<T>(
+            value: value,
+            underline: const SizedBox.shrink(),
+            style: AppTypography.body(dc.textSecondary),
+            items: items
+                .map((i) => DropdownMenuItem(value: i, child: Text(labelOf(i))))
+                .toList(),
+            onChanged: (v) {
+              if (v != null) onChanged(v);
+            },
+          ),
+        ],
+      ),
     );
   }
 }
@@ -473,27 +478,33 @@ class _NavRow extends StatelessWidget {
     final dc = context.dc;
     return PressableScale(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: dc.ink),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: AppTypography.titleRow(dc.ink)),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      style: AppTypography.caption(dc.textSecondary),
-                    ),
-                ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: dc.ink),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: AppTypography.titleRow(dc.ink)),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        style: AppTypography.caption(dc.textSecondary),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            Icon(LucideIcons.chevronRight, size: 18, color: dc.textSecondary),
-          ],
+              Icon(LucideIcons.chevronRight, size: 18, color: dc.textSecondary),
+            ],
+          ),
         ),
       ),
     );
