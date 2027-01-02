@@ -586,12 +586,13 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             ),
                             const SizedBox(height: 20),
 
-                            // Fixed-height big counter (prevents card resize on unit switch)
-                            SizedBox(
-                              height: 112,
-                              width: double.infinity,
-                              child: Align(
-                                alignment: Alignment.centerLeft,
+                            // Smoothly animates card height per unit format
+                            AnimatedSize(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              alignment: Alignment.centerLeft,
+                              child: SizedBox(
+                                width: double.infinity,
                                 child: AnimatedSwitcher(
                                   duration: const Duration(milliseconds: 150),
                                   switchInCurve: Curves.easeOut,
