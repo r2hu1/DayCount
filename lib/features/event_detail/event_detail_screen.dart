@@ -392,7 +392,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                 ? isPassedUntil
                     ? (result.absDays == 1 ? 'day ago' : 'days ago')
                     : (result.absDays == 1 ? 'day' : 'days')
-                : '';
+                : (isPassedUntil ? 'ago' : '');
 
         const countSize = 72.0;
 
