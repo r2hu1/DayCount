@@ -467,7 +467,7 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
 
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 120),
+              padding: const EdgeInsets.only(bottom: 20),
               children: [
                 // 2. Live 300dp preview stage with wallpaper + Light/Dark toggle
                 Padding(
