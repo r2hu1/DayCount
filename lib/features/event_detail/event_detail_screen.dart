@@ -354,9 +354,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
           result.resolvedDate.month,
           result.resolvedDate.day,
         );
+        final dateShortLabel = DateFormat('EEE, d MMM y').format(resolvedDt);
         final dateCaption = isSince
-            ? 'since ${DateFormat('EEE, d MMM y').format(resolvedDt)}'
-            : 'until ${DateFormat('EEE, d MMM y').format(resolvedDt)}';
+            ? 'since $dateShortLabel'
+            : 'until $dateShortLabel';
 
         final reminderOffsets =
             AppDatabase.parseReminderOffsets(event.reminderOffsets);
@@ -620,29 +621,13 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             ),
                           ),
                           const SizedBox(height: 6),
-                          // Tappable start/target date caption with subtle 12dp pencil
-                          PressableScale(
-                            haptic: true,
-                            onTap: () => _pickStartDate(event, target),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  dateCaption,
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.family,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w400,
-                                    color: heroSub,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Icon(
-                                  LucideIcons.pencil,
-                                  size: 12,
-                                  color: heroSub.withValues(alpha: 0.75),
-                                ),
-                              ],
+                          Text(
+                            dateCaption,
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              color: heroSub,
                             ),
                           ),
                           const SizedBox(height: 18),
@@ -859,6 +844,13 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               ),
                             ),
                             Container(height: 1, color: divColor),
+                            _GroupedRow(
+                              icon: LucideIcons.calendar,
+                              label: 'Start date',
+                              value: dateShortLabel,
+                              onTap: () => _pickStartDate(event, target),
+                            ),
+                            Container(height: 1, color: divColor),
                           ] else ...[
                             _GroupedRow(
                               icon: LucideIcons.repeat,
@@ -868,6 +860,13 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                                 context,
                                 existingEvent: event,
                               ),
+                            ),
+                            Container(height: 1, color: divColor),
+                            _GroupedRow(
+                              icon: LucideIcons.calendar,
+                              label: 'Date',
+                              value: dateShortLabel,
+                              onTap: () => _pickStartDate(event, target),
                             ),
                             Container(height: 1, color: divColor),
                             _GroupedRow(
