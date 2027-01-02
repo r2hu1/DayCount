@@ -524,16 +524,16 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Container(
-                                  width: 56,
-                                  height: 56,
+                                  width: 44,
+                                  height: 44,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: chipBg,
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: BorderRadius.circular(13),
                                   ),
                                   child: AppIcon(
                                     event.icon,
-                                    size: 24,
+                                    size: 20,
                                     color: chipFg,
                                   ),
                                 ),
