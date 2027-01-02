@@ -788,6 +788,18 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                       const SizedBox(height: 16),
                     ],
 
+                    // Standalone date card (above Repeat / Reminders)
+                    RefCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: _GroupedRow(
+                        icon: LucideIcons.calendar,
+                        label: isSince ? 'Since date' : 'Until date',
+                        value: dateShortLabel,
+                        onTap: () => _pickStartDate(event, target),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
                     // Reminders card (date/milestone based, NOT daily habits)
                     RefCard(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -831,13 +843,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               ),
                             ),
                             Container(height: 1, color: divColor),
-                            _GroupedRow(
-                              icon: LucideIcons.calendar,
-                              label: 'Since date',
-                              value: dateShortLabel,
-                              onTap: () => _pickStartDate(event, target),
-                            ),
-                            Container(height: 1, color: divColor),
                           ] else ...[
                             _GroupedRow(
                               icon: LucideIcons.repeat,
@@ -847,13 +852,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                                 context,
                                 existingEvent: event,
                               ),
-                            ),
-                            Container(height: 1, color: divColor),
-                            _GroupedRow(
-                              icon: LucideIcons.calendar,
-                              label: 'Until date',
-                              value: dateShortLabel,
-                              onTap: () => _pickStartDate(event, target),
                             ),
                             Container(height: 1, color: divColor),
                             _GroupedRow(
