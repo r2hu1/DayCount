@@ -152,6 +152,19 @@ class CardAppearance {
     return (lighter + 0.05) / (darker + 0.05);
   }
 
+  /// Returns high-contrast ink (`#FFFFFF` or `#141316`) for a single color.
+  static Color inkForColor(Color bg) {
+    final lum = bg.computeLuminance();
+    final whiteContrast = _contrastRatio(1.0, lum);
+    final darkContrast = _contrastRatio(
+      lum,
+      const Color(0xFF141316).computeLuminance(),
+    );
+    return whiteContrast >= darkContrast
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF141316);
+  }
+
   /// Auto-picks dark or light ink by comparing WCAG contrast ratios against
   /// the average relative luminance of the gradient colors.
   bool get isDarkGradient {

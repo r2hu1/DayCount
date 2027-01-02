@@ -565,9 +565,9 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
                                     fontSize: _activeStop == i ? 12 : 10,
                                     fontWeight: FontWeight.w700,
                                     color:
-                                        customStops[i].computeLuminance() < 0.45
-                                            ? Colors.white
-                                            : const Color(0xFF0A0A0A),
+                                        CardAppearance.inkForColor(
+                                          customStops[i],
+                                        ),
                                   ),
                                 ),
                               ),
@@ -600,9 +600,7 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
                             final c = palette[idx];
                             final selected =
                                 activeColor.toARGB32() == c.toARGB32();
-                            final checkColor = c.computeLuminance() < 0.45
-                                ? Colors.white
-                                : const Color(0xFF0A0A0A);
+                            final checkColor = CardAppearance.inkForColor(c);
                             return PressableScale(
                               haptic: true,
                               pressedScale: 0.9,
