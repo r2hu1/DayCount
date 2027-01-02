@@ -392,7 +392,13 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                     : (result.absDays == 1 ? 'day' : 'days')
                 : (isPassedUntil ? 'ago' : '');
 
-        const countSize = 72.0;
+        final countSize = switch (unit) {
+          DisplayUnit.liveHMS => 40.0,
+          DisplayUnit.yearsMonthsDays => 48.0,
+          DisplayUnit.monthsAndDays => 56.0,
+          DisplayUnit.weeksAndDays => 56.0,
+          _ => 72.0,
+        };
 
         final milestoneInfo = _computeNextMilestone(result.absDays);
         final milestoneProgress =
