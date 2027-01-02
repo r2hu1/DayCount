@@ -174,33 +174,121 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
   Future<bool> _confirmDiscard() async {
     if (!_dirty) return true;
     final dc = context.dc;
-    final res = await showDialog<bool>(
+    final danger = dc.isDark ? const Color(0xFFFF6B5E) : const Color(0xFFD92D20);
+    final res = await showGeneralDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Discard changes?', style: AppTypography.titleBar(dc.ink)),
-        content: Text(
-          'You have unsaved changes to this date.',
-          style: AppTypography.body(dc.textSecondary),
-        ),
-        actions: [
-          PressableScale(
-            onTap: () => Navigator.of(ctx).pop(false),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Text('Keep editing', style: AppTypography.button(dc.ink)),
-            ),
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss',
+      barrierColor: Colors.black.withValues(alpha: 0.40),
+      transitionDuration: const Duration(milliseconds: 200),
+      transitionBuilder: (_, anim, _, child) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeIn,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
+            child: child,
           ),
-          PressableScale(
-            onTap: () => Navigator.of(ctx).pop(true),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Text(
-                'Discard',
-                style: AppTypography.button(dc.destructive),
+        );
+      },
+      pageBuilder: (ctx, _, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxWidth: 340),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: dc.card,
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Discard changes?',
+                    style: TextStyle(
+                      fontFamily: AppTypography.family,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.3,
+                      color: dc.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'You have unsaved changes to this date.',
+                    style: TextStyle(
+                      fontFamily: AppTypography.family,
+                      fontSize: 14,
+                      height: 1.4,
+                      color: dc.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: PressableScale(
+                          haptic: true,
+                          onTap: () => Navigator.of(ctx).pop(false),
+                          child: Container(
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: dc.cardMuted,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Text(
+                              'Keep editing',
+                              style: TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: dc.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: PressableScale(
+                          haptic: true,
+                          onTap: () => Navigator.of(ctx).pop(true),
+                          child: Container(
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: danger,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: const Text(
+                              'Discard',
+                              style: TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
     return res ?? false;
