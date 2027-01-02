@@ -833,7 +833,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             Container(height: 1, color: divColor),
                             _GroupedRow(
                               icon: LucideIcons.calendar,
-                              label: 'Start date',
+                              label: 'Since date',
                               value: dateShortLabel,
                               onTap: () => _pickStartDate(event, target),
                             ),
@@ -851,7 +851,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             Container(height: 1, color: divColor),
                             _GroupedRow(
                               icon: LucideIcons.calendar,
-                              label: 'Date',
+                              label: 'Until date',
                               value: dateShortLabel,
                               onTap: () => _pickStartDate(event, target),
                             ),
