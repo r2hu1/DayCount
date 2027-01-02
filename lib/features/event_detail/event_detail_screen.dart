@@ -378,17 +378,20 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
             ? customApp.iconCircleFg
             : DayCountTokens.heroInk;
 
-        final isDayZeroSince =
-            isSince && result.absDays == 0 && unit == DisplayUnit.days;
-        final countNumeral = isDayZeroSince
+        final isDayZero =
+            result.signedDaysDelta == 0 && unit == DisplayUnit.days;
+        final isPassedUntil = !isSince && result.signedDaysDelta < 0;
+        final countNumeral = isDayZero
             ? 'Today'
             : unit == DisplayUnit.days
                 ? NumberFormat.decimalPattern().format(result.absDays)
                 : formatted.primary;
-        final countUnit = isDayZeroSince
+        final countUnit = isDayZero
             ? ''
             : unit == DisplayUnit.days
-                ? (result.absDays == 1 ? 'day' : 'days')
+                ? isPassedUntil
+                    ? (result.absDays == 1 ? 'day ago' : 'days ago')
+                    : (result.absDays == 1 ? 'day' : 'days')
                 : '';
 
         final countSize = switch (unit) {

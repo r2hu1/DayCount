@@ -117,22 +117,24 @@ class EventCard extends StatelessWidget {
     final dateFull = DateFormat('d MMM y').format(resolvedDt);
 
     final countStr = NumberFormat.decimalPattern().format(result.absDays);
-    final unitWord = result.absDays == 1 ? 'day' : 'days';
+    final unitWord = isPassedUntil
+        ? (result.absDays == 1 ? 'day ago' : 'days ago')
+        : (result.absDays == 1 ? 'day' : 'days');
     final unitHeroStr = isSince
         ? (result.absDays == 1 ? 'day since' : 'days since')
         : unitWord;
 
     final iconKey = _fallbackIconForEvent(event);
 
-    final captionShort = isPassedUntil
-        ? 'ago · $dateShort'
-        : isSince
-            ? 'since $dateShort'
+    final captionShort = isSince
+        ? 'since $dateShort'
+        : isPassedUntil
+            ? dateShort
             : 'until $dateShort';
-    final captionFull = isPassedUntil
-        ? 'ago · $dateFull'
-        : isSince
-            ? 'since $dateFull'
+    final captionFull = isSince
+        ? 'since $dateFull'
+        : isPassedUntil
+            ? dateFull
             : 'until $dateFull';
 
     final semanticsLabel = isToday

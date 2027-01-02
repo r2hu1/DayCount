@@ -81,6 +81,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     filtered.sort((a, b) {
+      final aDone = a.mode == EventMode.until && deltaFor(a) <= 0;
+      final bDone = b.mode == EventMode.until && deltaFor(b) <= 0;
+      if (aDone != bDone) return aDone ? 1 : -1;
+
       switch (sortOrder) {
         case EventSortOrder.soonestFirst:
           return deltaFor(a).abs().compareTo(deltaFor(b).abs());
