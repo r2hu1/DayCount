@@ -129,7 +129,14 @@ class _CardAppearanceSheetState extends State<CardAppearanceSheet> {
   void _randomizeCustom() {
     HapticFeedback.lightImpact();
     final rng = math.Random();
-    final pool = List<Color>.from(kCustomGradientSwatches)..shuffle(rng);
+    // Pick from the same luminance band (light pastels OR rich darks) so
+    // contrast stays sharp and legible across the entire card.
+    final wantDark = rng.nextBool();
+    final band = kCustomGradientSwatches
+        .where((c) => wantDark ? c.computeLuminance() < 0.25 : c.computeLuminance() >= 0.45)
+        .toList();
+    final pool = (band.length >= 3 ? band : List<Color>.from(kCustomGradientSwatches))
+      ..shuffle(rng);
     final count = _current.customColors.length >= 3 ? 3 : 2;
     setState(() {
       _current = CardAppearance(

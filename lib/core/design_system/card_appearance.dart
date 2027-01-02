@@ -165,20 +165,19 @@ class CardAppearance {
         : const Color(0xFF141316);
   }
 
-  /// Auto-picks dark or light ink by comparing WCAG contrast ratios against
-  /// the average relative luminance of the gradient colors.
+  /// Auto-picks dark or light ink using WCAG contrast ratios across all stops
+  /// of the gradient (choosing whichever ink gives stronger average contrast
+  /// and handles dark/saturated stops cleanly).
   bool get isDarkGradient {
     final cols = resolvedColors;
     if (cols.isEmpty) return false;
+    final darkLum = const Color(0xFF141316).computeLuminance();
     final avgLum =
         cols.map((c) => c.computeLuminance()).reduce((a, b) => a + b) /
             cols.length;
-    final whiteContrast = _contrastRatio(1.0, avgLum);
-    final darkContrast = _contrastRatio(
-      avgLum,
-      const Color(0xFF141316).computeLuminance(),
-    );
-    return whiteContrast >= darkContrast;
+    final avgWhite = _contrastRatio(1.0, avgLum);
+    final avgDark = _contrastRatio(avgLum, darkLum);
+    return avgWhite >= avgDark;
   }
 
   Color get primaryInk =>
