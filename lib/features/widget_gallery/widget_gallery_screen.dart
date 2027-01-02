@@ -456,20 +456,12 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.screen,
               AppSpacing.md,
-              AppSpacing.screen - 6,
+              AppSpacing.screen,
               AppSpacing.sm,
             ),
-            child: Row(
-              children: [
-                Text('Widgets', style: AppTypography.titleBar(dc.ink)),
-                const Spacer(),
-                CircleIconButton(
-                  icon: LucideIcons.x,
-                  size: 36,
-                  iconSize: 18,
-                  onTap: () => Navigator.of(context).pop(),
-                ),
-              ],
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Widgets', style: AppTypography.titleBar(dc.ink)),
             ),
           ),
 

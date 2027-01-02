@@ -336,17 +336,29 @@ class _AddEditEventSheetState extends ConsumerState<AddEditEventSheet> {
         color: dc.canvas,
         child: Column(
           children: [
-            RefTopBar(
-              leading: CircleIconButton(
-                icon: LucideIcons.x,
-                tooltip: 'Close',
-                onTap: () async {
-                  if (await _confirmDiscard() && context.mounted) {
-                    Navigator.of(context).pop();
-                  }
-                },
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: dc.track,
+                borderRadius: BorderRadius.circular(2),
               ),
-              title: _isEditing ? 'Edit date' : 'New date',
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                AppSpacing.md,
+                AppSpacing.screen,
+                AppSpacing.sm,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _isEditing ? 'Edit date' : 'New date',
+                  style: AppTypography.titleBar(dc.ink),
+                ),
+              ),
             ),
             Expanded(
               child: ListView(
