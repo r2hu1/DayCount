@@ -394,13 +394,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                     : (result.absDays == 1 ? 'day' : 'days')
                 : '';
 
-        final countSize = switch (unit) {
-          DisplayUnit.liveHMS => 34.0,
-          DisplayUnit.yearsMonthsDays => 38.0,
-          DisplayUnit.monthsAndDays => 46.0,
-          DisplayUnit.weeksAndDays => 50.0,
-          _ => 72.0,
-        };
+        const countSize = 72.0;
 
         final milestoneInfo = _computeNextMilestone(result.absDays);
         final milestoneProgress =
@@ -563,55 +557,66 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             ),
                           ),
                           const SizedBox(height: 12),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 250),
-                                  transitionBuilder: (child, anim) =>
-                                      FadeTransition(
-                                    opacity: anim,
-                                    child: SlideTransition(
-                                      position: Tween<Offset>(
-                                        begin: const Offset(0, 0.25),
-                                        end: Offset.zero,
-                                      ).animate(anim),
-                                      child: child,
+                          SizedBox(
+                            height: 76,
+                            width: double.infinity,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 220),
+                                      transitionBuilder: (child, anim) =>
+                                          FadeTransition(
+                                        opacity: anim,
+                                        child: SlideTransition(
+                                          position: Tween<Offset>(
+                                            begin: const Offset(0, 0.2),
+                                            end: Offset.zero,
+                                          ).animate(anim),
+                                          child: child,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        countNumeral,
+                                        key: ValueKey(
+                                          unit == DisplayUnit.liveHMS
+                                              ? unit.name
+                                              : '${unit.name}|$countNumeral',
+                                        ),
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.family,
+                                          fontSize: countSize,
+                                          fontWeight: FontWeight.w600,
+                                          height: 1.0,
+                                          letterSpacing: -2.0,
+                                          color: heroInk,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  child: Text(
-                                    countNumeral,
-                                    key: ValueKey('${unit.name}|$countNumeral'),
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.family,
-                                      fontSize: countSize,
-                                      fontWeight: FontWeight.w600,
-                                      height: 1.0,
-                                      letterSpacing: -2.0,
-                                      color: heroInk,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
+                                    if (countUnit.isNotEmpty) ...[
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        countUnit,
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.family,
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w500,
+                                          color: heroSub,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                if (countUnit.isNotEmpty) ...[
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    countUnit,
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.family,
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w500,
-                                      color: heroSub,
-                                    ),
-                                  ),
-                                ],
-                              ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -654,6 +659,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                               children: [
                                 for (final t in unitTabs)
                                   Expanded(
+                                    flex: t.label.length.clamp(5, 10),
                                     child: PressableScale(
                                       haptic: true,
                                       onTap: () => _selectUnit(event, t.unit),
