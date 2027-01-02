@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,8 +12,10 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/database/app_database.dart';
 import '../../core/date_math/date_math_engine.dart';
 import '../../core/design_system/app_icons.dart';
+import '../../core/design_system/card_appearance.dart';
 import '../../core/design_system/ref_components.dart';
 import '../../core/design_system/tokens.dart';
+import '../../core/models/enums.dart';
 
 enum ShareAspect {
   story(9 / 16, '9:16'),
@@ -24,7 +27,7 @@ enum ShareAspect {
   final String label;
 }
 
-class ShareCardSheet extends StatefulWidget {
+class ShareCardSheet extends ConsumerStatefulWidget {
   const ShareCardSheet({
     super.key,
     required this.event,
@@ -51,10 +54,10 @@ class ShareCardSheet extends StatefulWidget {
   }
 
   @override
-  State<ShareCardSheet> createState() => _ShareCardSheetState();
+  ConsumerState<ShareCardSheet> createState() => _ShareCardSheetState();
 }
 
-class _ShareCardSheetState extends State<ShareCardSheet> {
+class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
   final _boundaryKey = GlobalKey();
   int _aspectIdx = 1;
   bool _showWatermark = true;
@@ -93,17 +96,119 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
   Widget build(BuildContext context) {
     final dc = context.dc;
     final aspect = ShareAspect.values[_aspectIdx];
-    final formatted = DateMathEngine.formatCount(
-      widget.result,
-      widget.event.displayUnit,
+    final event = widget.event;
+    final result = widget.result;
+
+    final customApp = ref.watch(allCardAppearancesProvider)[event.id];
+    final hasCustomGrad = customApp != null && !customApp.isNone;
+    final useDarkSurface = hasCustomGrad && customApp.isDarkGradient;
+
+    final ink = useDarkSurface
+        ? const Color(0xFFF5F4F7)
+        : DayCountTokens.heroInk;
+    final sub = useDarkSurface
+        ? const Color(0xFF9A9A9E)
+        : (hasCustomGrad
+            ? customApp.secondaryInk
+            : DayCountTokens.heroSecondary);
+    final iconBg = useDarkSurface
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.white.withValues(alpha: 0.85);
+    final iconFg = ink;
+
+    final isSince = event.mode == EventMode.since;
+    final isToday = result.signedDaysDelta == 0;
+    final isCompletedUntil = !isSince && result.signedDaysDelta < 0;
+
+    final countStr = isToday
+        ? 'Today'
+        : NumberFormat.decimalPattern().format(result.absDays);
+    final unitStr = isToday
+        ? ''
+        : isCompletedUntil
+            ? (result.absDays == 1 ? 'day ago' : 'days ago')
+            : (result.absDays == 1 ? 'day' : 'days');
+
+    final resolvedDt = DateTime(
+      result.resolvedDate.year,
+      result.resolvedDate.month,
+      result.resolvedDate.day,
     );
-    final dateText = DateFormat('d MMM y').format(
-      DateTime(
-        widget.result.resolvedDate.year,
-        widget.result.resolvedDate.month,
-        widget.result.resolvedDate.day,
+    final dateFormatted = DateFormat('EEE, d MMM y').format(resolvedDt);
+    final dateText = isCompletedUntil
+        ? 'Ended $dateFormatted'
+        : isSince
+            ? 'Since $dateFormatted'
+            : 'On $dateFormatted';
+
+    final cardInner = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 280),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: AppIcon(event.icon, size: 22, color: iconFg),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              countStr,
+              style: AppTypography.displayL(ink).copyWith(height: 1.0),
+            ),
+            if (unitStr.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                unitStr,
+                style: AppTypography.unitHero(sub),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              event.title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.titleHero(ink),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              dateText,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption(sub),
+            ),
+            if (_showWatermark) ...[
+              const SizedBox(height: 14),
+              Text(
+                'DayCount',
+                style: AppTypography.caption(sub.withValues(alpha: 0.75)),
+              ),
+            ],
+          ],
+        ),
       ),
     );
+
+    final shareCardWidget = hasCustomGrad
+        ? Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: customApp.toGradient(),
+              borderRadius: AppRadii.heroRadius,
+            ),
+            child: Center(child: cardInner),
+          )
+        : HeroMeshContainer(
+            padding: const EdgeInsets.all(20),
+            child: Center(child: cardInner),
+          );
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -132,56 +237,7 @@ class _ShareCardSheetState extends State<ShareCardSheet> {
               aspectRatio: aspect.ratio,
               child: RepaintBoundary(
                 key: _boundaryKey,
-                child: HeroMeshContainer(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Spacer(),
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: AppIcon(
-                          widget.event.icon,
-                          size: 22,
-                          color: DayCountTokens.heroInk,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        formatted.primary,
-                        style: AppTypography.displayL(DayCountTokens.heroInk),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        formatted.unitLabel.toLowerCase(),
-                        style: AppTypography.unitHero(DayCountTokens.heroSecondary),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        widget.event.title,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.titleHero(DayCountTokens.heroInk),
-                      ),
-                      Text(
-                        dateText,
-                        style: AppTypography.caption(DayCountTokens.heroSecondary),
-                      ),
-                      const Spacer(),
-                      if (_showWatermark)
-                        Text(
-                          'DayCount',
-                          style: AppTypography.caption(DayCountTokens.heroSecondary),
-                        ),
-                    ],
-                  ),
-                ),
+                child: shareCardWidget,
               ),
             ),
           ),
