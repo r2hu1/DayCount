@@ -91,6 +91,13 @@ class DayCountTheme {
       fontFamily: AppTypography.family,
       colorScheme: scheme,
       scaffoldBackgroundColor: tokens.canvas,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: _SmoothSlideTransitionsBuilder(),
+          TargetPlatform.iOS: _SmoothSlideTransitionsBuilder(),
+          TargetPlatform.macOS: _SmoothSlideTransitionsBuilder(),
+        },
+      ),
       splashFactory: NoSplash.splashFactory,
       highlightColor: transparent,
       splashColor: transparent,
@@ -128,6 +135,51 @@ class DayCountTheme {
         errorBorder: InputBorder.none,
         focusedErrorBorder: InputBorder.none,
         hintStyle: AppTypography.body(tokens.textTertiary),
+      ),
+    );
+  }
+}
+
+class _SmoothSlideTransitionsBuilder extends PageTransitionsBuilder {
+  const _SmoothSlideTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final secondary = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return SlideTransition(
+      position: Tween<Offset>(
+        begin: Offset.zero,
+        end: const Offset(-0.08, 0),
+      ).animate(secondary),
+      child: FadeTransition(
+        opacity: Tween<double>(begin: 0.0, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
+          ),
+        ),
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0.08, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
       ),
     );
   }

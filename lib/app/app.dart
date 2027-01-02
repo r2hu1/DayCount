@@ -30,6 +30,10 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
   final _navKey = GlobalKey<NavigatorState>();
   StreamSubscription<Uri>? _linkSub;
   String? _lastResumeDate;
+  String? _lastHandledUri;
+  DateTime? _lastHandledAt;
+  Uri? _pendingDeepLink;
+  String? _activeDetailEventId;
 
   @override
   void initState() {
@@ -51,13 +55,10 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
 
     try {
       final appLinks = AppLinks();
-      final initial = await appLinks.getInitialLink();
-      if (initial != null) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _handleDeepLink(initial),
-        );
-      }
+      // uriLinkStream emits the initial link on Android; dedup guards handle any repeat.
       _linkSub = appLinks.uriLinkStream.listen(_handleDeepLink);
+      final initial = await appLinks.getInitialLink();
+      if (initial != null) _handleDeepLink(initial);
     } catch (_) {}
 
     try {
@@ -78,20 +79,42 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
 
   Future<void> _handleDeepLink(Uri uri) async {
     if (uri.scheme != 'daycount') return;
+
+    // Guard against duplicate emissions from app_links (getInitialLink + uriLinkStream).
+    final key = uri.toString();
+    final now = DateTime.now();
+    if (_lastHandledUri == key &&
+        _lastHandledAt != null &&
+        now.difference(_lastHandledAt!) < const Duration(milliseconds: 1500)) {
+      return;
+    }
+    _lastHandledUri = key;
+    _lastHandledAt = now;
+
+    // Defer deep-link navigation until settings (theme + onboarding) finish loading
+    // so we don't flash the wrong theme or push onto the empty loading scaffold.
+    if (!ref.read(settingsRawProvider).hasValue) {
+      _pendingDeepLink = uri;
+      return;
+    }
+
     final ctx = _navKey.currentContext;
     if (ctx == null) return;
 
     if (uri.host == 'event' && uri.pathSegments.isNotEmpty) {
       final id = uri.pathSegments.first;
+      if (_activeDetailEventId == id) return;
       final exists = await ref.read(databaseProvider).getEventById(id);
       if (!mounted || !ctx.mounted) return;
       if (exists == null || exists.deletedAt != null) {
         showRefSnackbar(ctx, 'That date no longer exists.');
         return;
       }
-      _navKey.currentState?.push(
+      _activeDetailEventId = id;
+      await _navKey.currentState?.push(
         MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: id)),
       );
+      if (_activeDetailEventId == id) _activeDetailEventId = null;
     } else if (uri.host == 'new') {
       final modeParam = uri.queryParameters['mode'];
       final mode = modeParam == 'since' ? EventMode.since : EventMode.until;
@@ -123,6 +146,14 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
   Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
     final rawAsync = ref.watch(settingsRawProvider);
+    if (rawAsync.hasValue && _pendingDeepLink != null) {
+      final pending = _pendingDeepLink!;
+      _pendingDeepLink = null;
+      _lastHandledUri = null;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _handleDeepLink(pending),
+      );
+    }
     final themeMode = switch (settings.themeMode) {
       AppThemeMode.system => ThemeMode.system,
       AppThemeMode.light => ThemeMode.light,
@@ -151,6 +182,7 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
         theme: DayCountTheme.buildLight(),
         darkTheme: DayCountTheme.buildDark(),
         themeMode: themeMode,
+        themeAnimationDuration: Duration.zero,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: rawAsync.when(
