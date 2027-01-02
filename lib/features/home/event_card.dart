@@ -106,6 +106,7 @@ class EventCard extends StatelessWidget {
     final isSince = event.mode == EventMode.since;
     final isToday = result.signedDaysDelta == 0;
     final isPassedUntil = !isSince && result.signedDaysDelta < 0;
+    final isUntilReached = !isSince && result.signedDaysDelta <= 0;
 
     final resolvedDt = DateTime(
       result.resolvedDate.year,
@@ -184,7 +185,9 @@ class EventCard extends StatelessWidget {
                     color: heroCircleBg,
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: AppIcon(iconKey, size: 18, color: heroCircleFg),
+                  child: isUntilReached
+                      ? Icon(LucideIcons.check, size: 18, color: heroCircleFg)
+                      : AppIcon(iconKey, size: 18, color: heroCircleFg),
                 ),
                 const Spacer(),
                 Text(
@@ -304,7 +307,10 @@ class EventCard extends StatelessWidget {
             children: [
               _ProgressRingIcon(
                 iconKey: iconKey,
-                progress: isToday ? 0.0 : progressValue,
+                overrideIcon: isUntilReached ? LucideIcons.check : null,
+                progress: isUntilReached
+                    ? 1.0
+                    : (isToday ? 0.0 : progressValue),
                 size: 40,
                 iconSize: 18,
                 strokeWidth: 3,
@@ -436,7 +442,8 @@ class EventCard extends StatelessWidget {
       children: [
         _ProgressRingIcon(
           iconKey: iconKey,
-          progress: isToday ? 0.0 : progressValue,
+          overrideIcon: isUntilReached ? LucideIcons.check : null,
+          progress: isUntilReached ? 1.0 : (isToday ? 0.0 : progressValue),
           size: 40,
           iconSize: 18,
           strokeWidth: 3,
@@ -587,6 +594,7 @@ class _CalmTickBar extends StatelessWidget {
 class _ProgressRingIcon extends StatelessWidget {
   const _ProgressRingIcon({
     required this.iconKey,
+    this.overrideIcon,
     required this.progress,
     required this.size,
     required this.iconSize,
@@ -597,6 +605,7 @@ class _ProgressRingIcon extends StatelessWidget {
   });
 
   final String iconKey;
+  final IconData? overrideIcon;
   final double progress;
   final double size;
   final double iconSize;
@@ -618,7 +627,9 @@ class _ProgressRingIcon extends StatelessWidget {
           strokeColor: strokeColor,
         ),
         child: Center(
-          child: AppIcon(iconKey, size: iconSize, color: iconColor),
+          child: overrideIcon != null
+              ? Icon(overrideIcon, size: iconSize, color: iconColor)
+              : AppIcon(iconKey, size: iconSize, color: iconColor),
         ),
       ),
     );
