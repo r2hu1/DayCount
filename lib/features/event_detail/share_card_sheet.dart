@@ -103,14 +103,12 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
     final hasCustomGrad = customApp != null && !customApp.isNone;
     final useDarkSurface = hasCustomGrad && customApp.isDarkGradient;
 
-    final ink = useDarkSurface
-        ? const Color(0xFFF5F4F7)
+    final ink = hasCustomGrad
+        ? customApp.primaryInk
         : DayCountTokens.heroInk;
-    final sub = useDarkSurface
-        ? const Color(0xFF9A9A9E)
-        : (hasCustomGrad
-            ? customApp.secondaryInk
-            : DayCountTokens.heroSecondary);
+    final sub = hasCustomGrad
+        ? customApp.secondaryInk
+        : DayCountTokens.heroSecondary;
     final iconBg = useDarkSurface
         ? Colors.white.withValues(alpha: 0.14)
         : Colors.white.withValues(alpha: 0.85);

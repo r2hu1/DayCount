@@ -146,27 +146,38 @@ class CardAppearance {
     return angleDeg;
   }
 
-  /// Auto-picks dark or light ink based on average luminance of the gradient.
+  static double _contrastRatio(double lumA, double lumB) {
+    final lighter = math.max(lumA, lumB);
+    final darker = math.min(lumA, lumB);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  /// Auto-picks dark or light ink by comparing WCAG contrast ratios against
+  /// the average relative luminance of the gradient colors.
   bool get isDarkGradient {
     final cols = resolvedColors;
     if (cols.isEmpty) return false;
     final avgLum =
         cols.map((c) => c.computeLuminance()).reduce((a, b) => a + b) /
             cols.length;
-    return avgLum < 0.36;
+    final whiteContrast = _contrastRatio(1.0, avgLum);
+    final darkContrast = _contrastRatio(
+      avgLum,
+      const Color(0xFF141316).computeLuminance(),
+    );
+    return whiteContrast >= darkContrast;
   }
 
   Color get primaryInk =>
-      isDarkGradient ? const Color(0xFFFFFFFF) : const Color(0xFF0A0A0A);
+      isDarkGradient ? const Color(0xFFFFFFFF) : const Color(0xFF141316);
 
   Color get secondaryInk =>
-      isDarkGradient ? const Color(0xB8FFFFFF) : const Color(0xFF4A4F52);
+      isDarkGradient ? const Color(0xD9FFFFFF) : const Color(0xB8141316);
 
   Color get iconCircleBg =>
       isDarkGradient ? const Color(0x2EFFFFFF) : const Color(0xCCFFFFFF);
 
-  Color get iconCircleFg =>
-      isDarkGradient ? const Color(0xFFFFFFFF) : const Color(0xFF0A0A0A);
+  Color get iconCircleFg => primaryInk;
 
   LinearGradient? toGradient() {
     final cols = resolvedColors;

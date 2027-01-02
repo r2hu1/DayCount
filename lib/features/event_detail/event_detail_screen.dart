@@ -380,14 +380,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
         // dark custom gradients use light ink/translucent dark-mode tokens;
         // default HeroMeshContainer is currently a light pastel surface.
         final useDarkSurfaceTokens = hasCustomGrad && customApp.isDarkGradient;
-        final heroInk = useDarkSurfaceTokens
-            ? const Color(0xFFF5F4F7)
+        final heroInk = hasCustomGrad
+            ? customApp.primaryInk
             : const Color(0xFF141316);
-        final heroSub = useDarkSurfaceTokens
-            ? const Color(0xFF9A9A9E)
-            : (hasCustomGrad
-                ? customApp.secondaryInk
-                : const Color(0xFF7A7A7C));
+        final heroSub = hasCustomGrad
+            ? customApp.secondaryInk
+            : const Color(0xFF7A7A7C);
         final chipBg = useDarkSurfaceTokens
             ? Colors.white.withValues(alpha: 0.10)
             : Colors.white.withValues(alpha: 0.80);
