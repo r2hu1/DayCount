@@ -322,6 +322,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
         );
 
         final isSince = event.mode == EventMode.since;
+        final isToday = result.signedDaysDelta == 0;
+        final isCompletedUntil = !isSince && result.signedDaysDelta < 0;
         final unitTabs = isSince ? _kSinceUnitTabs : _kUntilUnitTabs;
         var unit = _activeUnit ?? event.displayUnit;
         if (isSince && unit == DisplayUnit.businessDays) {
@@ -342,11 +344,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                 targetMinutes: event.targetMinutes,
               )
             : null;
-        final formatted = DateMathEngine.formatCount(
-          result,
-          unit,
-          liveDelta: liveDelta,
-        );
 
         final logs = logsAsync.value ?? const <ResetLog>[];
         final resolvedDt = DateTime(
@@ -355,9 +352,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
           result.resolvedDate.day,
         );
         final dateShortLabel = DateFormat('EEE, d MMM y').format(resolvedDt);
-        final dateCaption = isSince
-            ? 'since $dateShortLabel'
-            : 'until $dateShortLabel';
+        final dateLineText = isCompletedUntil
+            ? 'Ended $dateShortLabel'
+            : isSince
+                ? 'Since $dateShortLabel'
+                : 'On $dateShortLabel';
+
+        final pillLabel = isCompletedUntil
+            ? 'Done'
+            : isSince
+                ? 'Since'
+                : 'Until';
+        final pillIcon = isCompletedUntil
+            ? LucideIcons.circleCheck
+            : isSince
+                ? LucideIcons.arrowUpRight
+                : LucideIcons.arrowDownRight;
 
         final reminderOffsets =
             AppDatabase.parseReminderOffsets(event.reminderOffsets);
@@ -366,42 +376,35 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
 
         final customApp = ref.watch(allCardAppearancesProvider)[event.id];
         final hasCustomGrad = customApp != null && !customApp.isNone;
-        final heroInk = hasCustomGrad
-            ? customApp.primaryInk
-            : DayCountTokens.heroInk;
-        final heroSub = hasCustomGrad
-            ? customApp.secondaryInk
-            : DayCountTokens.heroSecondary;
-        final chipBg = hasCustomGrad
-            ? customApp.iconCircleBg
-            : Colors.white.withValues(alpha: 0.85);
-        final chipFg = hasCustomGrad
-            ? customApp.iconCircleFg
-            : DayCountTokens.heroInk;
-
-        final isDayZero =
-            result.signedDaysDelta == 0 && unit == DisplayUnit.days;
-        final isPassedUntil = !isSince && result.signedDaysDelta < 0;
-        final countNumeral = isDayZero
-            ? 'Today'
-            : unit == DisplayUnit.days
-                ? NumberFormat.decimalPattern().format(result.absDays)
-                : formatted.primary;
-        final countUnit = isDayZero
-            ? ''
-            : unit == DisplayUnit.days
-                ? isPassedUntil
-                    ? (result.absDays == 1 ? 'day ago' : 'days ago')
-                    : (result.absDays == 1 ? 'day' : 'days')
-                : (isPassedUntil ? 'ago' : '');
-
-        final countSize = switch (unit) {
-          DisplayUnit.liveHMS => 40.0,
-          DisplayUnit.yearsMonthsDays => 48.0,
-          DisplayUnit.monthsAndDays => 56.0,
-          DisplayUnit.weeksAndDays => 56.0,
-          _ => 72.0,
-        };
+        // Keep text legible against the untouched background surface:
+        // dark custom gradients use light ink/translucent dark-mode tokens;
+        // default HeroMeshContainer is currently a light pastel surface.
+        final useDarkSurfaceTokens = hasCustomGrad && customApp.isDarkGradient;
+        final heroInk = useDarkSurfaceTokens
+            ? const Color(0xFFF5F4F7)
+            : const Color(0xFF141316);
+        final heroSub = useDarkSurfaceTokens
+            ? const Color(0xFF9A9A9E)
+            : (hasCustomGrad
+                ? customApp.secondaryInk
+                : const Color(0xFF7A7A7C));
+        final chipBg = useDarkSurfaceTokens
+            ? Colors.white.withValues(alpha: 0.10)
+            : Colors.white.withValues(alpha: 0.80);
+        final chipFg = heroInk;
+        final pillBg = useDarkSurfaceTokens
+            ? Colors.white.withValues(alpha: 0.12)
+            : Colors.white.withValues(alpha: 0.70);
+        final selectorTrackBg = useDarkSurfaceTokens
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.white.withValues(alpha: 0.60);
+        final selectorThumbBg = useDarkSurfaceTokens
+            ? const Color(0xFFFFFFFF)
+            : const Color(0xFF141316);
+        final selectorThumbFg = useDarkSurfaceTokens
+            ? const Color(0xFF141316)
+            : const Color(0xFFFFFFFF);
+        final selectorInactiveFg = heroInk.withValues(alpha: 0.70);
 
         final milestoneInfo = _computeNextMilestone(result.absDays);
         final milestoneProgress =
@@ -505,198 +508,169 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                     bottomPad + 32,
                   ),
                   children: [
-                    // Hero card (honors custom Appearance gradient if set, else default pastel mesh)
+                    // Hero card (background/gradient untouched; inner content redesigned)
                     Builder(
                       builder: (_) {
+                        final activeTabIndex = unitTabs
+                            .indexWhere((t) => t.unit == unit)
+                            .clamp(0, unitTabs.length - 1);
+                        final screenWidth = MediaQuery.sizeOf(context).width;
+                        final compactTabs =
+                            unitTabs.length >= 6 && screenWidth < 460;
+
                         final heroContent = Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: chipBg,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: AppIcon(
-                                  event.icon,
-                                  size: 22,
-                                  color: chipFg,
-                                ),
-                              ),
-                              const Spacer(),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.58),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  isSince ? 'Since' : 'Until',
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.family,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                    color: heroInk,
+                            // Header row: 56px icon tile left, 28px direction pill right
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 56,
+                                  height: 56,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: chipBg,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: AppIcon(
+                                    event.icon,
+                                    size: 24,
+                                    color: chipFg,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            event.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.4,
-                              height: 1.15,
-                              color: heroInk,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            height: 76,
-                            width: double.infinity,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                                  textBaseline: TextBaseline.alphabetic,
-                                  children: [
-                                    AnimatedSwitcher(
-                                      duration: const Duration(milliseconds: 220),
-                                      transitionBuilder: (child, anim) =>
-                                          FadeTransition(
-                                        opacity: anim,
-                                        child: SlideTransition(
-                                          position: Tween<Offset>(
-                                            begin: const Offset(0, 0.2),
-                                            end: Offset.zero,
-                                          ).animate(anim),
-                                          child: child,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        countNumeral,
-                                        key: ValueKey(
-                                          unit == DisplayUnit.liveHMS
-                                              ? unit.name
-                                              : '${unit.name}|$countNumeral',
-                                        ),
-                                        style: TextStyle(
-                                          fontFamily: AppTypography.family,
-                                          fontSize: countSize,
-                                          fontWeight: FontWeight.w600,
-                                          height: 1.0,
-                                          letterSpacing: -2.0,
-                                          color: heroInk,
-                                          fontFeatures: const [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    if (countUnit.isNotEmpty) ...[
-                                      const SizedBox(width: 6),
+                                const Spacer(),
+                                Container(
+                                  height: 28,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: pillBg,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(pillIcon, size: 13, color: heroInk),
+                                      const SizedBox(width: 5),
                                       Text(
-                                        countUnit,
+                                        pillLabel,
                                         style: TextStyle(
                                           fontFamily: AppTypography.family,
-                                          fontSize: 24,
+                                          fontSize: 13,
                                           fontWeight: FontWeight.w500,
-                                          color: heroSub,
+                                          color: heroInk,
                                         ),
                                       ),
                                     ],
-                                  ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Title (24px SemiBold, max 2 lines with ellipsis)
+                            Text(
+                              event.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.4,
+                                height: 1.18,
+                                color: heroInk,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Fixed-height big counter (prevents card resize on unit switch)
+                            SizedBox(
+                              height: 112,
+                              width: double.infinity,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 150),
+                                  switchInCurve: Curves.easeOut,
+                                  switchOutCurve: Curves.easeOut,
+                                  layoutBuilder: (currentChild, previousChildren) =>
+                                      Stack(
+                                    alignment: Alignment.centerLeft,
+                                    children: [
+                                      ...previousChildren,
+                                      ?currentChild,
+                                    ],
+                                  ),
+                                  child: KeyedSubtree(
+                                    key: ValueKey(unit.name),
+                                    child: _HeroBigCounter(
+                                      unit: unit,
+                                      result: result,
+                                      liveDelta: liveDelta,
+                                      isToday: isToday,
+                                      isCompletedUntil: isCompletedUntil,
+                                      ink: heroInk,
+                                      sub: heroSub,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            dateCaption,
-                            style: TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                              color: heroSub,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
+                            const SizedBox(height: 8),
 
-                          // Unit switcher segmented track inside hero
-                          Container(
-                            height: 36,
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.50),
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: Row(
+                            // Date line (15px Regular, calendar icon inline)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                for (final t in unitTabs)
-                                  Expanded(
-                                    flex: t.label.length.clamp(5, 10),
-                                    child: PressableScale(
-                                      haptic: true,
-                                      onTap: () => _selectUnit(event, t.unit),
-                                      child: AnimatedContainer(
-                                        duration: AppMotion.fast,
-                                        curve: AppMotion.easeOut,
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: unit == t.unit
-                                              ? const Color(0xFF141316)
-                                              : Colors.transparent,
-                                          borderRadius:
-                                              BorderRadius.circular(15),
-                                        ),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
-                                            ),
-                                            child: Text(
-                                              t.label,
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                fontFamily:
-                                                    AppTypography.family,
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w500,
-                                                color: unit == t.unit
-                                                    ? Colors.white
-                                                    : heroInk,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
+                                Icon(
+                                  LucideIcons.calendar,
+                                  size: 14,
+                                  color: heroSub,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    dateLineText,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.family,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w400,
+                                      color: heroSub,
                                     ),
                                   ),
+                                ),
                               ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 24),
+
+                            // Sliding equal-width segmented control
+                            _SlidingUnitSelector(
+                              labels: [
+                                for (final t in unitTabs)
+                                  compactTabs
+                                      ? _shortTabLabel(t.unit)
+                                      : t.label,
+                              ],
+                              selectedIndex: activeTabIndex,
+                              trackColor: selectorTrackBg,
+                              thumbColor: selectorThumbBg,
+                              activeTextColor: selectorThumbFg,
+                              inactiveTextColor: selectorInactiveFg,
+                              onSelected: (idx) {
+                                HapticFeedback.selectionClick();
+                                _selectUnit(event, unitTabs[idx].unit);
+                              },
+                            ),
+                          ],
                         );
                         if (hasCustomGrad) {
                           return Container(
-                            padding: const EdgeInsets.all(20),
+                            padding: const EdgeInsets.all(24),
                             decoration: BoxDecoration(
                               gradient: customApp.toGradient(),
                               borderRadius: AppRadii.heroRadius,
@@ -705,7 +679,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                           );
                         }
                         return HeroMeshContainer(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(24),
                           child: heroContent,
                         );
                       },
@@ -1163,6 +1137,346 @@ class _GroupedRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+String _shortTabLabel(DisplayUnit unit) {
+  return switch (unit) {
+    DisplayUnit.days => 'Days',
+    DisplayUnit.weeksAndDays => 'Wks',
+    DisplayUnit.monthsAndDays => 'Mos',
+    DisplayUnit.businessDays => 'Work',
+    DisplayUnit.yearsMonthsDays => 'Full',
+    DisplayUnit.liveHMS => 'Live',
+    DisplayUnit.percentage => '%',
+  };
+}
+
+class _HeroBigCounter extends StatelessWidget {
+  const _HeroBigCounter({
+    required this.unit,
+    required this.result,
+    required this.liveDelta,
+    required this.isToday,
+    required this.isCompletedUntil,
+    required this.ink,
+    required this.sub,
+  });
+
+  final DisplayUnit unit;
+  final EventCountResult result;
+  final Duration? liveDelta;
+  final bool isToday;
+  final bool isCompletedUntil;
+  final Color ink;
+  final Color sub;
+
+  @override
+  Widget build(BuildContext context) {
+    final nf = NumberFormat.decimalPattern();
+    final agoText = isCompletedUntil ? ' ago' : '';
+
+    if (isToday && unit != DisplayUnit.liveHMS) {
+      return Text(
+        'Today',
+        style: TextStyle(
+          fontFamily: AppTypography.family,
+          fontSize: 72,
+          fontWeight: FontWeight.w600,
+          height: 1.0,
+          letterSpacing: -1.44,
+          color: ink,
+        ),
+      );
+    }
+
+    final bd = result.breakdown;
+
+    Widget spanPair(
+      int value,
+      String singular,
+      String plural, {
+      double numSize = 72,
+      double unitSize = 24,
+      String trailing = '',
+    }) {
+      final word = value == 1 ? singular : plural;
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: nf.format(value),
+              style: TextStyle(
+                fontFamily: AppTypography.family,
+                fontSize: numSize,
+                fontWeight: FontWeight.w600,
+                height: 1.0,
+                letterSpacing: -numSize * 0.02,
+                color: ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            TextSpan(
+              text: ' $word$trailing',
+              style: TextStyle(
+                fontFamily: AppTypography.family,
+                fontSize: unitSize,
+                fontWeight: FontWeight.w500,
+                height: 1.0,
+                color: sub,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    switch (unit) {
+      case DisplayUnit.days:
+      case DisplayUnit.percentage:
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: spanPair(result.absDays, 'day', 'days', trailing: agoText),
+        );
+
+      case DisplayUnit.businessDays:
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: spanPair(
+            result.businessDays,
+            'workday',
+            'workdays',
+            trailing: agoText,
+          ),
+        );
+
+      case DisplayUnit.weeksAndDays:
+        final parts = <Widget>[
+          spanPair(
+            bd.weeks,
+            'week',
+            'weeks',
+            numSize: 56,
+            unitSize: 22,
+            trailing: bd.daysAfterWeeks == 0 ? agoText : '',
+          ),
+          if (bd.daysAfterWeeks > 0)
+            spanPair(
+              bd.daysAfterWeeks,
+              'day',
+              'days',
+              numSize: 56,
+              unitSize: 22,
+              trailing: agoText,
+            ),
+        ];
+        return Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: parts,
+        );
+
+      case DisplayUnit.monthsAndDays:
+        final parts = <Widget>[
+          spanPair(
+            bd.monthsTotal,
+            'month',
+            'months',
+            numSize: 56,
+            unitSize: 22,
+            trailing: bd.daysAfterTotalMonths == 0 ? agoText : '',
+          ),
+          if (bd.daysAfterTotalMonths > 0)
+            spanPair(
+              bd.daysAfterTotalMonths,
+              'day',
+              'days',
+              numSize: 56,
+              unitSize: 22,
+              trailing: agoText,
+            ),
+        ];
+        return Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: parts,
+        );
+
+      case DisplayUnit.yearsMonthsDays:
+        final items = <(int, String, String)>[
+          if (bd.years > 0) (bd.years, 'year', 'years'),
+          if (bd.months > 0) (bd.months, 'month', 'months'),
+          if (bd.daysAfterMonths > 0 || (bd.years == 0 && bd.months == 0))
+            (bd.daysAfterMonths, 'day', 'days'),
+        ];
+        return Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            for (var i = 0; i < items.length; i++)
+              spanPair(
+                items[i].$1,
+                items[i].$2,
+                items[i].$3,
+                numSize: 48,
+                unitSize: 20,
+                trailing: i == items.length - 1 ? agoText : '',
+              ),
+          ],
+        );
+
+      case DisplayUnit.liveHMS:
+        final d = liveDelta ?? Duration.zero;
+        final absSec = d.inSeconds.abs();
+        final hh = ((absSec % 86400) ~/ 3600).toString().padLeft(2, '0');
+        final mm = ((absSec % 3600) ~/ 60).toString().padLeft(2, '0');
+        final ss = (absSec % 60).toString().padLeft(2, '0');
+        final numStyle = TextStyle(
+          fontFamily: AppTypography.family,
+          fontSize: 28,
+          fontWeight: FontWeight.w500,
+          height: 1.0,
+          color: ink,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+        final unitStyle = TextStyle(
+          fontFamily: AppTypography.family,
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+          height: 1.0,
+          color: sub,
+        );
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: spanPair(
+                result.absDays,
+                'day',
+                'days',
+                numSize: 60,
+                unitSize: 22,
+                trailing: agoText,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: hh, style: numStyle),
+                  TextSpan(text: 'h  ', style: unitStyle),
+                  TextSpan(text: mm, style: numStyle),
+                  TextSpan(text: 'm  ', style: unitStyle),
+                  TextSpan(text: ss, style: numStyle),
+                  TextSpan(text: 's', style: unitStyle),
+                ],
+              ),
+            ),
+          ],
+        );
+    }
+  }
+}
+
+class _SlidingUnitSelector extends StatelessWidget {
+  const _SlidingUnitSelector({
+    required this.labels,
+    required this.selectedIndex,
+    required this.trackColor,
+    required this.thumbColor,
+    required this.activeTextColor,
+    required this.inactiveTextColor,
+    required this.onSelected,
+  });
+
+  final List<String> labels;
+  final int selectedIndex;
+  final Color trackColor;
+  final Color thumbColor;
+  final Color activeTextColor;
+  final Color inactiveTextColor;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = labels.length;
+    final safeIdx = selectedIndex.clamp(0, count - 1);
+
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: trackColor,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: LayoutBuilder(
+        builder: (_, constraints) {
+          final segWidth = constraints.maxWidth / count;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                left: safeIdx * segWidth,
+                top: 0,
+                bottom: 0,
+                width: segWidth,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: thumbColor,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < count; i++)
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onSelected(i),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 2),
+                              child: AnimatedDefaultTextStyle(
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeOut,
+                                style: TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: i == safeIdx
+                                      ? activeTextColor
+                                      : inactiveTextColor,
+                                ),
+                                child: Text(
+                                  labels[i],
+                                  maxLines: 1,
+                                  softWrap: false,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
