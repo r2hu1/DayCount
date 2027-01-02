@@ -165,19 +165,34 @@ class CardAppearance {
         : const Color(0xFF141316);
   }
 
-  /// Auto-picks dark or light ink using WCAG contrast ratios across all stops
-  /// of the gradient (choosing whichever ink gives stronger average contrast
-  /// and handles dark/saturated stops cleanly).
+  /// Auto-picks dark or light ink by sampling 5 points across the actual
+  /// interpolated gradient ramp and comparing WCAG contrast ratios.
+  /// Works reliably for presets, Surprise, and mixed custom gradients.
   bool get isDarkGradient {
     final cols = resolvedColors;
     if (cols.isEmpty) return false;
     final darkLum = const Color(0xFF141316).computeLuminance();
-    final avgLum =
-        cols.map((c) => c.computeLuminance()).reduce((a, b) => a + b) /
-            cols.length;
-    final avgWhite = _contrastRatio(1.0, avgLum);
-    final avgDark = _contrastRatio(avgLum, darkLum);
-    return avgWhite >= avgDark;
+    if (cols.length == 1) {
+      final lum = cols.first.computeLuminance();
+      return _contrastRatio(1.0, lum) >= _contrastRatio(lum, darkLum);
+    }
+
+    const samples = 5;
+    double whiteScore = 0;
+    double darkScore = 0;
+    final segments = cols.length - 1;
+
+    for (var i = 0; i < samples; i++) {
+      final t = i / (samples - 1);
+      final scaled = t * segments;
+      final idx = scaled.floor().clamp(0, segments - 1);
+      final localT = (scaled - idx).clamp(0.0, 1.0);
+      final c = Color.lerp(cols[idx], cols[idx + 1], localT) ?? cols[idx];
+      final lum = c.computeLuminance();
+      whiteScore += _contrastRatio(1.0, lum);
+      darkScore += _contrastRatio(lum, darkLum);
+    }
+    return whiteScore >= darkScore;
   }
 
   Color get primaryInk =>
