@@ -175,22 +175,16 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
             offset: Offset(0, offset),
             child: child,
           ),
-          child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              8,
-              0,
-              8,
-              bottomInset + 8,
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeight),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                decoration: BoxDecoration(
-                  color: dc.card,
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(16, 0, 16, bottomInset + 12),
+              decoration: BoxDecoration(
+                color: dc.card,
+                borderRadius: AppRadii.sheetTopRadius,
+              ),
+              child: SingleChildScrollView(
                   child: AnimatedSize(
                     duration: const Duration(milliseconds: 180),
                     curve: Curves.easeOutCubic,
@@ -513,7 +507,6 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                           ),
                         ],
                       ],
-                    ),
                   ),
                 ),
               ),
