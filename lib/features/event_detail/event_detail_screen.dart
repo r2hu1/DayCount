@@ -355,9 +355,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
           result.resolvedDate.day,
         );
         final dateShortLabel = DateFormat('EEE, d MMM y').format(resolvedDt);
-        final dateCaption = isSince
-            ? 'since $dateShortLabel'
-            : 'until $dateShortLabel';
 
         final reminderOffsets =
             AppDatabase.parseReminderOffsets(event.reminderOffsets);
@@ -618,16 +615,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                                   ],
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            dateCaption,
-                            style: TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                              color: heroSub,
                             ),
                           ),
                           const SizedBox(height: 18),
