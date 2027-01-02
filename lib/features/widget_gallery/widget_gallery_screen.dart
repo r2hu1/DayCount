@@ -20,6 +20,24 @@ class WidgetGalleryScreen extends ConsumerStatefulWidget {
 
   final String? initialEventId;
 
+  static Future<void> show(
+    BuildContext context, {
+    String? initialEventId,
+  }) {
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      backgroundColor: context.dc.canvas,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
+      builder: (_) => FractionallySizedBox(
+        heightFactor: 0.92,
+        child: WidgetGalleryScreen(initialEventId: initialEventId),
+      ),
+    );
+  }
+
   @override
   ConsumerState<WidgetGalleryScreen> createState() =>
       _WidgetGalleryScreenState();
@@ -421,17 +439,38 @@ class _WidgetGalleryScreenState extends ConsumerState<WidgetGalleryScreen> {
 
     final bottomPad = MediaQuery.paddingOf(context).bottom;
 
-    return Scaffold(
-      backgroundColor: dc.canvas,
-      body: Column(
+    return Material(
+      color: dc.canvas,
+      child: Column(
         children: [
-          // 1. Top bar
-          RefTopBar(
-            leading: CircleIconButton(
-              icon: LucideIcons.chevronLeft,
-              onTap: () => Navigator.of(context).pop(),
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: dc.track,
+              borderRadius: BorderRadius.circular(2),
             ),
-            title: 'Widgets',
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              AppSpacing.md,
+              AppSpacing.screen - 6,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Text('Widgets', style: AppTypography.titleBar(dc.ink)),
+                const Spacer(),
+                CircleIconButton(
+                  icon: LucideIcons.x,
+                  size: 36,
+                  iconSize: 18,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
           ),
 
           Expanded(

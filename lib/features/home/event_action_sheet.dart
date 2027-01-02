@@ -464,14 +464,11 @@ class _EventActionSheetState extends ConsumerState<EventActionSheet> {
                                   label: 'Add to widget',
                                   onTap: () {
                                     HapticFeedback.lightImpact();
-                                    final nav = Navigator.of(context);
-                                    nav.pop();
-                                    nav.push(
-                                      MaterialPageRoute(
-                                        builder: (_) => WidgetGalleryScreen(
-                                          initialEventId: e.id,
-                                        ),
-                                      ),
+                                    final navCtx = Navigator.of(context).context;
+                                    Navigator.of(context).pop();
+                                    WidgetGalleryScreen.show(
+                                      navCtx,
+                                      initialEventId: e.id,
                                     );
                                   },
                                 ),

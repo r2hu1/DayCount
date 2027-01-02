@@ -863,12 +863,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen>
                             icon: LucideIcons.layoutGrid,
                             label: 'Add to home screen',
                             value: '',
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => WidgetGalleryScreen(
-                                  initialEventId: event.id,
-                                ),
-                              ),
+                            onTap: () => WidgetGalleryScreen.show(
+                              context,
+                              initialEventId: event.id,
                             ),
                           ),
                           if (event.notes.isNotEmpty) ...[

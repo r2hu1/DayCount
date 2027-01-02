@@ -278,11 +278,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: LucideIcons.layoutGrid,
                         title: 'Widget gallery',
                         subtitle: 'Preview and pin free widgets',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const WidgetGalleryScreen(),
-                          ),
-                        ),
+                        onTap: () => WidgetGalleryScreen.show(context),
                       ),
                       const RefHairline(),
                       _NavRow(

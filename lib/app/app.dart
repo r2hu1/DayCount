@@ -97,9 +97,7 @@ class _DayCountAppState extends ConsumerState<DayCountApp>
       final mode = modeParam == 'since' ? EventMode.since : EventMode.until;
       AddEditEventSheet.show(ctx, initialMode: mode);
     } else if (uri.host == 'widgets') {
-      _navKey.currentState?.push(
-        MaterialPageRoute(builder: (_) => const WidgetGalleryScreen()),
-      );
+      WidgetGalleryScreen.show(ctx);
     }
   }
 
